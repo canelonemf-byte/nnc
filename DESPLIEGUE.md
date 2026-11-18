@@ -1,5 +1,5 @@
 # NNC · Despliegue (opciones B y C) — Lázaro López Paz con asistencia de IA
-Estado: PREPARADO, NO desplegado. Nada subido. Verificado 2026-10-22 23:20 (Madrid).
+Estado actualizado 2026-11-18 (Europe/Madrid): endpoint público desplegado en https://nnc-live-lazaro-lopez-paz.vercel.app. Comprobado hoy: GET /health devuelve HTTP 200 y declara detección E1 (no validada); GET /api/live también HTTP 200 (OpenSky quedó PENDIENTE por timeout en esa comprobación). Esta comprobación no acredita funcionamiento completo, datos cargados en las webs, licencias ni validación científica. Las instrucciones y permisos históricos siguientes no se consideran verificados hoy.
 
 ## B · Snippet para pegar en las webs grok.me
 Archivo: `web_snippet_live.html` (autocontenido). CORS comprobado con `Origin: https://quartz-trail-summit-turbo.grok.me`:

@@ -8,3 +8,7 @@ __pycache__/
 data/
 reports/
 *.egg-info/
+
+# caché de runtime (cambia en cada ejecución)
+ojo_de_dios/data/cache/
+data/cache/
