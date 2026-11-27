@@ -87,7 +87,7 @@
       "time_madrid": "2026-10-30T19:30:53+01:00",
       "ok": false,
       "sample": {
-        "error": "{\"error\": \"Please contact us at contact@airplanes.live. Your email MUST include any links, a description of the project,"
+        "error": "{\"error\": \"Please contact us at <correo-redactado>. Your email MUST include any links, a description of the project,"
       }
     },
     {
