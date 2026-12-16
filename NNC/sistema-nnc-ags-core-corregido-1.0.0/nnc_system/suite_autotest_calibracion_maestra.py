@@ -79,10 +79,10 @@ def _test_crc():
 
 def _test_security():
     manager = SecurityManager(config_path="/nonexistent/config.json")
-    token = manager.generate_demo_token("clave_de_prueba_segura_123")
-    assert manager.verify_token(token, "clave_de_prueba_segura_123")
-    assert not manager.verify_token(token, "clave_incorrecta_456789")
-    assert not manager.verify_token("Bearer inventado", "clave_de_prueba_segura_123")
+    token = manager.generate_demo_token("REDACTADO")
+    assert manager.verify_token(token, "REDACTADO")
+    assert not manager.verify_token(token, "REDACTADO-DISTINTO")
+    assert not manager.verify_token("Bearer inventado", "REDACTADO")
     return "firma válida aceptada; clave incorrecta y token malformado rechazados"
 
 
