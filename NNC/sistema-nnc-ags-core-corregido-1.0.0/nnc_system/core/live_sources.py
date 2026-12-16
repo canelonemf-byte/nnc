@@ -2,6 +2,7 @@
 Cada lectura incluye fuente, URL, hora de obtención y etiqueta REAL. Si falla: estado PENDIENTE/ERROR, nunca se simula.
 Nivel de evidencia de detección: E1 (ingerir datos reales no valida la detección)."""
 import json, time, threading, urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 UA = "NNC-LLP/1.0 (Lazaro Lopez Paz; proyecto NNC no comercial)"
 LAT, LON = 41.30, 2.08  # El Prat de Llobregat
@@ -18,7 +19,10 @@ EVIDENCIA = "E1 (detección no validada; datos de entrada reales)"
 
 def _now(): return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
-def fetch_json(url, timeout=15):
+# M6: timeout corto por fuente (OpenSky suele agotar 15 s) y lecturas en paralelo: /api/live ~ max(timeouts), no la suma.
+TIMEOUT = {"opensky": 6, "iss": 5, "met": 6, "kp": 6}
+
+def fetch_json(url, timeout=6):
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read().decode("utf-8"))
@@ -48,25 +52,32 @@ def parse_kp(d):
 
 PARSERS = {"opensky": parse_opensky, "iss": parse_iss, "met": parse_met, "kp": parse_kp}
 
-def read_source(key, fetch=fetch_json):
+def read_source(key, fetch=None):
     name, url = SOURCES[key]
     base = {"fuente": name, "url": url, "obtenido_utc": _now()}
     try:
-        return {**base, "tipo": "REAL", "estado": "OK", "datos": PARSERS[key](fetch(url))}
+        raw = fetch(url) if fetch else fetch_json(url, timeout=TIMEOUT.get(key, 6))
+        return {**base, "tipo": "REAL", "estado": "OK", "datos": PARSERS[key](raw)}
     except Exception as e:
         return {**base, "tipo": "SIN_DATOS", "estado": "PENDIENTE", "error": f"{type(e).__name__}: {e}"[:200]}
 
 _cache, _lock = {}, threading.Lock()
 TTL = {"opensky": 15, "iss": 5, "met": 600, "kp": 600}
 
-def snapshot(fetch=fetch_json):
-    out = {}
+def snapshot(fetch=None):
+    out, caducadas = {}, []
     for k in SOURCES:
         with _lock:
             c = _cache.get(k)
         if not c or time.time() - c[0] > TTL[k]:
-            c = (time.time(), read_source(k, fetch))
-            with _lock: _cache[k] = c
-        out[k] = c[1]
+            caducadas.append(k)
+        else:
+            out[k] = c[1]
+    if caducadas:
+        with ThreadPoolExecutor(max_workers=len(caducadas)) as ex:
+            for k, r in zip(caducadas, ex.map(lambda k: read_source(k, fetch), caducadas)):
+                with _lock: _cache[k] = (time.time(), r)
+                out[k] = r
+    out = {k: out[k] for k in SOURCES}
     return {"generado_utc": _now(), "evidencia_deteccion": EVIDENCIA,
             "autoria": "Lázaro López Paz con asistencia de IA", "fuentes": out}
