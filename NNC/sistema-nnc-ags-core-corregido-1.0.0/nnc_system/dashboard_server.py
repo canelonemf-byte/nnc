@@ -313,7 +313,7 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
             min-width: 44px; min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid rgba(56,189,248,.4);
             background: rgba(15,23,42,.88); color: #e2e8f0; font-size: 13px; backdrop-filter: blur(10px); cursor: pointer; }
         body.hud-oculto .ge-sidebar, body.hud-oculto .ge-radar-drawer, body.hud-oculto .ge-hud-bottom,
-        body.hud-oculto #nnc-live, body.hud-oculto .ge-nav-controls { display: none !important; }
+        body.hud-oculto #nnc-live, body.hud-oculto .ge-nav-controls, body.hud-oculto .ge-target-card { display: none !important; }
         @media (max-width: 768px) {
             .ge-navbar { left: 8px; right: 8px; top: max(8px, env(safe-area-inset-top)); height: auto; min-height: 52px; padding: 6px 10px; flex-wrap: wrap; gap: 6px; }
             .ge-search-box { display: none; }
@@ -577,7 +577,7 @@ nncLive();setInterval(nncLive,15000);
             if (THREE.EffectComposer && THREE.RenderPass && THREE.UnrealBloomPass) {
                 nncComposer = new THREE.EffectComposer(renderer);
                 nncComposer.addPass(new THREE.RenderPass(scene, camera));
-                nncBloom = new THREE.UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), NNC_TACTIL ? 0.3 : 0.45, 0.5, 0.86);
+                nncBloom = new THREE.UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), NNC_TACTIL ? 0.15 : 0.22, 0.4, 0.92);
                 nncComposer.addPass(nncBloom);
                 nncComposer.setPixelRatio(nncDpr);
                 nncComposer.setSize(window.innerWidth, window.innerHeight);
@@ -641,10 +641,10 @@ nncLive();setInterval(nncLive,15000);
             const earthMaterial = new THREE.MeshPhysicalMaterial({
                 color: 0xffffff,
                 metalness: 0.0,
-                roughness: 0.62,
-                clearcoat: 0.35,
-                clearcoatRoughness: 0.4,
-                envMapIntensity: 0.35
+                roughness: 0.78,
+                clearcoat: 0.12,
+                clearcoatRoughness: 0.5,
+                envMapIntensity: 0.12
             });
 
             earthMesh = new THREE.Mesh(geometry, earthMaterial);
