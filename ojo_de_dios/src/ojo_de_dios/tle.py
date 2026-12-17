@@ -134,8 +134,9 @@ def predict_pass(
         if int(ei) == 1 and first_culm is None:
             first_culm = row
 
-    from .visibility import classify_passes
+    from .visibility import CLASS_OPT, classify_passes
     passes = classify_passes(sat, lat, lon, h_m, hours=hours, min_el_deg=min_el_deg, sun_alt_max_deg=sun_alt_max_deg)
+    meteo_pases = _attach_pass_meteo(passes, CLASS_OPT, lat, lon)
     epoch_s = (meta.get("gp") or {}).get("EPOCH", "")
     tle_age_h = None
     if epoch_s:
@@ -161,6 +162,7 @@ def predict_pass(
         "tle_cache_hit": bool(meta.get("cache_hit")),
         "pases": passes,
         "pases_visibles_opticos": [x for x in passes if x["clase"] == "potencialmente_visible_optico"],
+        "meteo_pases": meteo_pases,
         "criterio_visibilidad": {"min_el_deg": min_el_deg, "sun_alt_max_deg": sun_alt_max_deg, "satelite_iluminado": True, "muestreo_s": 10, "brillo": "no_calculado"},
         "nota_events": "events = geometria pura (>= min_el_deg); NO implica visibilidad optica",
         "tle_fuente": meta.get("fuente", ""),
@@ -184,6 +186,50 @@ def predict_pass(
         "fetched_at_madrid": _now_madrid_iso(),
         "equations": "SGP4 via skyfield EarthSatellite.find_events; topocentric altaz",
     }
+
+
+def _attach_pass_meteo(passes: list[dict[str, Any]], class_opt: str, lat: float, lon: float) -> dict[str, Any]:
+    """Attach the hourly cloud-cover FORECAST (model, not observation) to each optical pass.
+
+    Reference time: visible_start_utc (start of the interval meeting the optical criteria).
+    Sets pase['meteo'] to 'incertidumbre_meteo_nubosidad_<n>_pct_pronostico' and adds
+    pase['meteo_detalle'] with source, forecast hour, query time and
+    naturaleza='modelo_pronostico_no_observacion'. If there is no sample for that hour or the
+    API fails, pase['meteo'] stays exactly 'incertidumbre_meteo_sin_dato'. Never raises.
+    Does not promise visibility or brightness.
+    """
+    opt = [p for p in passes if p.get("clase") == class_opt]
+    summary: dict[str, Any] = {"naturaleza": "modelo_pronostico_no_observacion", "pases_opticos": len(opt),
+                               "con_dato": 0, "sin_dato": 0}
+    if not opt:
+        summary["estado"] = "sin_pases_opticos_no_consultado"
+        return summary
+    try:
+        from .meteo import get_hourly_cloud_forecast, cloud_forecast_at
+        fc = get_hourly_cloud_forecast(lat, lon)
+    except Exception as e:  # noqa: BLE001
+        fc = {"ok": False, "http_status": f"error:{type(e).__name__}", "error": str(e)[:200]}
+    summary.update({"fuente": fc.get("fuente", "open_meteo"), "ok": bool(fc.get("ok")),
+                    "http_status": fc.get("http_status", ""),
+                    "consultado_madrid": fc.get("fetched_at_madrid", ""),
+                    "cache_hit": bool(fc.get("cache_hit"))})
+    if not fc.get("ok"):
+        summary["error"] = fc.get("error", "")
+    for p in opt:
+        ref = p.get("visible_start_utc") or p.get("culm_utc") or ""
+        m = None
+        try:
+            m = cloud_forecast_at(fc, ref)
+        except Exception:  # noqa: BLE001
+            m = None
+        if m is None:
+            p["meteo"] = "incertidumbre_meteo_sin_dato"
+            summary["sin_dato"] += 1
+            continue
+        p["meteo"] = "incertidumbre_meteo_nubosidad_%d_pct_pronostico" % round(m["cloud_cover_pct"])
+        p["meteo_detalle"] = m
+        summary["con_dato"] += 1
+    return summary
 
 
 def satellite_azel_at(
