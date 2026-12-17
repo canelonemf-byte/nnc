@@ -1,6 +1,8 @@
 """Station and threshold configuration for Ojo de Dios / NNC Consola v2."""
 from __future__ import annotations
 
+import json
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -23,6 +25,92 @@ STATION: dict[str, Any] = {
     "coord_note": "Approximate town-centre WGS84; not a real surveyed NNC station.",
     "timezone": "Europe/Madrid",
 }
+
+
+STATION_FILE = DATA_DIR / "state" / "station.json"
+_STATION_DEFAULTS: dict[str, Any] = dict(STATION)
+
+
+def load_station_override(path: Path | str | None = None) -> dict[str, Any]:
+    """Load measured station coordinates from data/state/station.json, if present and valid.
+
+    Expected format (to be provided by Lazaro Lopez Paz once the station is surveyed):
+
+        {
+          "lat": 41.3xxx,              # grados decimales WGS84, -90..90
+          "lon": 2.0xxx,               # grados decimales WGS84, -180..180
+          "h_ell_m": 5x.x,             # altura ELIPSOIDAL WGS84 en metros (alias aceptado: "altura_elipsoidal_m")
+          "origen": "...",             # quien/que aporto la medida
+          "metodo_medida": "...",      # p.ej. GNSS diferencial, nivelacion + geoide declarado
+          "verificado": true           # solo true si la medida es real y verificada
+        }
+
+    The override is applied ONLY if the file exists, parses as a JSON object, has
+    verificado == true, finite lat/lon in range, a finite ellipsoidal height, and non-empty
+    origen and metodo_medida. Otherwise (file absent, invalid, or not verified) the
+    approximate defaults are kept with coord_status = "PENDIENTE_DE_VERIFICACION".
+    A plain "altura" without an explicit ellipsoidal datum is NOT accepted (datum ambiguity).
+    Mutates STATION in place so modules that imported it see the change.
+    Returns a small report {"aplicado": bool, "motivo": str, "archivo": str}.
+    """
+    p = Path(path) if path is not None else STATION_FILE
+    STATION.clear()
+    STATION.update(_STATION_DEFAULTS)
+    rep = {"aplicado": False, "archivo": str(p), "motivo": ""}
+    if not p.exists():
+        rep["motivo"] = "sin_archivo_station_json"
+        return rep
+    try:
+        d = json.loads(p.read_text())
+    except Exception as e:  # noqa: BLE001
+        rep["motivo"] = f"json_invalido:{type(e).__name__}"
+        return rep
+    if not isinstance(d, dict):
+        rep["motivo"] = "no_es_objeto_json"
+        return rep
+    if d.get("verificado") is not True:
+        rep["motivo"] = "no_marcado_verificado"
+        return rep
+
+    def _num(v):
+        if isinstance(v, bool):
+            return None
+        try:
+            f = float(v)
+        except (TypeError, ValueError):
+            return None
+        return f if math.isfinite(f) else None
+
+    lat, lon = _num(d.get("lat")), _num(d.get("lon"))
+    h = _num(d.get("h_ell_m")) if d.get("h_ell_m") is not None else _num(d.get("altura_elipsoidal_m"))
+    origen = str(d.get("origen") or "").strip()
+    metodo = str(d.get("metodo_medida") or "").strip()
+    if lat is None or not -90.0 <= lat <= 90.0 or lon is None or not -180.0 <= lon <= 180.0:
+        rep["motivo"] = "lat_lon_invalidas"
+        return rep
+    if h is None:
+        rep["motivo"] = "altura_elipsoidal_ausente_o_invalida"
+        return rep
+    if not origen or not metodo:
+        rep["motivo"] = "origen_o_metodo_medida_ausente"
+        return rep
+    STATION.update({
+        "name": str(d.get("name") or "Estacion NNC (coordenadas medidas)"),
+        "lat_deg": lat,
+        "lon_deg": lon,
+        "h_ell_m": h,
+        "h_datum": "wgs84_elipsoidal_medido",
+        "coord_status": "MEDIDA_VERIFICADA",
+        "coord_note": "Coordenadas medidas cargadas desde station.json (verificado=true).",
+        "coord_origen": origen,
+        "coord_metodo_medida": metodo,
+        "coord_fuente": "data/state/station.json",
+    })
+    rep.update({"aplicado": True, "motivo": "coordenadas_medidas_verificadas"})
+    return rep
+
+
+STATION_LOAD = load_station_override()
 
 HARDWARE: dict[str, Any] = {
     "camaras": 1,
