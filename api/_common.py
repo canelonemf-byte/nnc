@@ -10,15 +10,18 @@ def allowed_origins():
     return [o.strip() for o in os.getenv("NNC_ALLOWED_ORIGINS", DEFAULT_ORIGINS).split(",") if o.strip()]
 
 def send(h, code, payload):
-    body = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
+    body = b"" if code == 204 else json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
     h.send_response(code)
     origin = h.headers.get("Origin", "")
     if origin in allowed_origins():
         h.send_header("Access-Control-Allow-Origin", origin)
         h.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
     h.send_header("Vary", "Origin")
-    h.send_header("Content-Type", "application/json; charset=utf-8")
-    h.send_header("Cache-Control", "public, s-maxage=15, stale-while-revalidate=30")
+    h.send_header("X-Content-Type-Options", "nosniff")
+    if code != 204:
+        h.send_header("Content-Type", "application/json; charset=utf-8")
+        h.send_header("Cache-Control", "public, s-maxage=15, stale-while-revalidate=30")
     h.send_header("Content-Length", str(len(body)))
     h.end_headers()
-    h.wfile.write(body)
+    if body:
+        h.wfile.write(body)

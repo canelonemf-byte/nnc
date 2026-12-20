@@ -48,11 +48,11 @@ class HypothesesIn(BaseModel):
     single_frame: bool = False
     artefacto_sensor: bool = False
     callsign_hint: str = ""
-    norad_hint: Optional[int] = None
+    norad_hint: Optional[int] = Field(default=None, ge=1, le=999999)
     force_h1: bool = False
     force_h2: bool = False
     adsb_aircraft: Optional[dict[str, Any]] = None
-    wind_drift_error_pct: Optional[float] = None
+    wind_drift_error_pct: Optional[float] = Field(default=None, ge=0)
     parallax_high: Optional[bool] = None
     size_angular_incoherent: bool = False
     trajectory_linear: Optional[bool] = None
@@ -126,7 +126,7 @@ def radar(t: str = Query(default="")) -> dict[str, Any]:
             "alt_ft": a.get("alt_ft"),
         }
         for a in (snap.get("aircraft") or [])
-        if not a.get("on_ground") and a.get("el_deg") is not None and (a.get("alt_ft") or 0) > 0 and (a.get("el_deg") or -1) > 0
+        if not a.get("on_ground") and a.get("az_deg") is not None and a.get("el_deg") is not None and (a.get("alt_ft") or 0) > 0 and (a.get("el_deg") or -1) > 0
     ][:20]
     return {
         "t_query": t or datetime.now(timezone.utc).isoformat(),

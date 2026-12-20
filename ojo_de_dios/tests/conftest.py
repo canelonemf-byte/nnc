@@ -1,3 +1,5 @@
+import shutil
+
 import pytest
 
 from ojo_de_dios import hypotheses as hy
@@ -19,3 +21,16 @@ def offline(monkeypatch):
     monkeypatch.setattr(hy, "check_h3", lambda *a, **k: {"matched": False, "hits": []})
     monkeypatch.setattr(hy, "adsb_crosscheck", adsb)
     return calls
+
+
+@pytest.fixture(autouse=True)
+def _isolated_cache(monkeypatch, tmp_path):
+    """Los tests nunca escriben en data/cache real; usan una copia aislada en tmp_path."""
+    from ojo_de_dios import adsb, meteo, tle
+    for mod, attrs in ((tle, ("CACHE_FILE", "TLE_TEXT_FILE")), (meteo, ("CACHE_FILE",)), (adsb, ("CACHE_FILE",))):
+        for attr in attrs:
+            real = getattr(mod, attr)
+            copia = tmp_path / real.name
+            if real.exists() and not copia.exists():
+                shutil.copyfile(real, copia)
+            monkeypatch.setattr(mod, attr, copia)

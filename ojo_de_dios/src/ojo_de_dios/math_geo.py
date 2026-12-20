@@ -36,6 +36,12 @@ WGS84_E2 = WGS84_F * (2.0 - WGS84_F)
 
 def wgs84_to_ecef(lat_deg: float, lon_deg: float, h_m: float) -> dict[str, float]:
     """Convert WGS84 geodetic coordinates to ECEF metres."""
+    if not (math.isfinite(lat_deg) and math.isfinite(lon_deg) and math.isfinite(h_m)):
+        raise ValueError("lat_deg, lon_deg y h_m deben ser finitos")
+    if not (-90.0 <= lat_deg <= 90.0):
+        raise ValueError("lat_deg fuera de [-90, 90]")
+    if not (-180.0 <= lon_deg <= 180.0):
+        raise ValueError("lon_deg fuera de [-180, 180]")
     phi = math.radians(lat_deg)
     lam = math.radians(lon_deg)
     sin_phi = math.sin(phi)
@@ -88,7 +94,7 @@ def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
         math.sin(dphi / 2) ** 2
         + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) * math.sin(dlam / 2) ** 2
     )
-    return 2 * r * math.asin(math.sqrt(min(1.0, a)))
+    return 2 * r * math.asin(math.sqrt(min(1.0, max(0.0, a))))
 
 
 def elevation_from_range_alt_deg(dist_m: float, alt_m: float) -> float:
