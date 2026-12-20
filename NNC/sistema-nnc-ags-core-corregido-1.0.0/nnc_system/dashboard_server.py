@@ -153,12 +153,20 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>NNC Dashboard (REAL + SIMULADO etiquetado)</title>
 
     <!-- Three.js & OrbitControls desde CDN -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <!-- Mejora PBR (kit multiescala, Lázaro López Paz con asistencia de IA, MIT): entorno PMREM y bloom sutil -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
     
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -167,14 +175,14 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
             background-color: #020617;
             color: #f8fafc;
             overflow: hidden;
-            width: 100vw;
-            height: 100vh;
+            width: 100dvw;
+            height: 100dvh;
             user-select: none;
         }
 
         #globe3DContainer {
-            width: 100vw;
-            height: 100vh;
+            width: 100dvw;
+            height: 100dvh;
             position: absolute;
             top: 0; left: 0; z-index: 1;
         }
@@ -298,6 +306,23 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
             color: #fff; padding: 6px 12px; border-radius: 6px; font-size: 11px;
             pointer-events: none; display: none; z-index: 200; box-shadow: 0 4px 15px rgba(0,0,0,0.5);
         }
+
+        /* --- Adaptable móvil/tableta (kit multiescala) --- */
+        #globe3DContainer canvas { touch-action: none; display: block; }
+        #nnc-hud-toggle { position: fixed; z-index: 10000; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom));
+            min-width: 44px; min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid rgba(56,189,248,.4);
+            background: rgba(15,23,42,.88); color: #e2e8f0; font-size: 13px; backdrop-filter: blur(10px); cursor: pointer; }
+        body.hud-oculto .ge-sidebar, body.hud-oculto .ge-radar-drawer, body.hud-oculto .ge-hud-bottom,
+        body.hud-oculto #nnc-live, body.hud-oculto .ge-nav-controls, body.hud-oculto .ge-target-card { display: none !important; }
+        @media (max-width: 768px) {
+            .ge-navbar { left: 8px; right: 8px; top: max(8px, env(safe-area-inset-top)); height: auto; min-height: 52px; padding: 6px 10px; flex-wrap: wrap; gap: 6px; }
+            .ge-search-box { display: none; }
+            .ge-title { font-size: 12px; } .ge-subtitle { display: none; }
+            .ge-sidebar { width: calc(100dvw - 16px) !important; left: 8px !important; right: 8px !important; max-height: 45dvh; overflow: auto; }
+            .ge-radar-drawer { width: calc(100dvw - 16px) !important; left: 8px !important; right: 8px !important; max-height: 40dvh; overflow: auto; }
+            .ge-hud-bottom { font-size: 10px; flex-wrap: wrap; }
+            #nnc-live { max-width: calc(100dvw - 16px) !important; font-size: 11px !important; }
+        }
     </style>
 </head>
 <body>
@@ -317,6 +342,13 @@ nncLive();setInterval(nncLive,15000);
 </script>
 
     <div id="globe3DContainer" role="region" aria-label="Globo terrestre 3D interactivo"></div>
+    <button id="nnc-hud-toggle" type="button" aria-pressed="false">☰ Paneles</button>
+    <script>
+    (function(){var b=document.getElementById("nnc-hud-toggle");
+      function set(v){document.body.classList.toggle("hud-oculto",v);b.setAttribute("aria-pressed",String(v));b.textContent=v?"☰ Paneles":"✕ Ocultar paneles";}
+      b.addEventListener("click",function(){set(!document.body.classList.contains("hud-oculto"));});
+      set(window.matchMedia("(max-width: 768px)").matches);})();
+    </script>
     <div id="satTooltip" class="sat-tooltip"></div>
 
     <!-- Top Navbar -->
@@ -510,6 +542,8 @@ nncLive();setInterval(nncLive,15000);
 
         function initGoogleEarth3D() {
             const container = document.getElementById('globe3DContainer');
+            const NNC_TACTIL = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
+            nncDpr = Math.min(window.devicePixelRatio || 1, NNC_TACTIL ? 1.5 : 2);
             scene = new THREE.Scene(); 
             scene.background = new THREE.Color(0x020617);
 
@@ -518,9 +552,16 @@ nncLive();setInterval(nncLive,15000);
 
             renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
             renderer.setSize(window.innerWidth, window.innerHeight);
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.setPixelRatio(nncDpr);
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
             renderer.toneMappingExposure = 1.2;
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            // Entorno de iluminación procedural PMREM (reflejos PBR físicamente plausibles)
+            if (THREE.RoomEnvironment && THREE.PMREMGenerator) {
+                const nncPmrem = new THREE.PMREMGenerator(renderer);
+                scene.environment = nncPmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
+            }
             // Nombre accesible del lienzo WebGL (auditoría REA M10)
             renderer.domElement.setAttribute('role', 'img');
             renderer.domElement.setAttribute('aria-label', 'Globo terrestre 3D con satélites, capas y datos en vivo');
@@ -531,6 +572,16 @@ nncLive();setInterval(nncLive,15000);
             controls.dampingFactor = 0.05;
             controls.minDistance = R_EARTH + 0.05; 
             controls.maxDistance = 60;
+            controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+            // Bloom sutil (UnrealBloomPass) si el posprocesado está disponible
+            if (THREE.EffectComposer && THREE.RenderPass && THREE.UnrealBloomPass) {
+                nncComposer = new THREE.EffectComposer(renderer);
+                nncComposer.addPass(new THREE.RenderPass(scene, camera));
+                nncBloom = new THREE.UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), NNC_TACTIL ? 0.15 : 0.22, 0.4, 0.92);
+                nncComposer.addPass(nncBloom);
+                nncComposer.setPixelRatio(nncDpr);
+                nncComposer.setSize(window.innerWidth, window.innerHeight);
+            }
 
             raycaster = new THREE.Raycaster();
             mouse = new THREE.Vector2();
@@ -586,11 +637,14 @@ nncLive();setInterval(nncLive,15000);
                 }
             );
 
-            // Material Phong con Reflectividad Océanica
-            const earthMaterial = new THREE.MeshPhongMaterial({
+            // Material físico PBR (MeshPhysicalMaterial): océano con capa clearcoat y reflejo del entorno
+            const earthMaterial = new THREE.MeshPhysicalMaterial({
                 color: 0xffffff,
-                specular: new THREE.Color(0x222222),
-                shininess: 15
+                metalness: 0.0,
+                roughness: 0.78,
+                clearcoat: 0.12,
+                clearcoatRoughness: 0.5,
+                envMapIntensity: 0.12
             });
 
             earthMesh = new THREE.Mesh(geometry, earthMaterial);
@@ -868,6 +922,21 @@ nncLive();setInterval(nncLive,15000);
             camera.aspect = window.innerWidth / window.innerHeight; 
             camera.updateProjectionMatrix();
             renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(nncDpr);
+            if (nncComposer) { nncComposer.setPixelRatio(nncDpr); nncComposer.setSize(window.innerWidth, window.innerHeight); }
+        }
+
+        // Calidad adaptativa: si baja de 45 fps se desactiva el bloom y luego se reduce el DPR
+        var nncComposer = null, nncBloom = null, nncDpr = 1, nncFrames = 0, nncT0 = performance.now(), nncNivel = 2;
+        function nncMedirFps() {
+            nncFrames++;
+            const ahora = performance.now();
+            if (ahora - nncT0 < 2000) return;
+            const fps = nncFrames * 1000 / (ahora - nncT0); nncFrames = 0; nncT0 = ahora;
+            if (fps >= 45 || nncNivel === 0) return;
+            if (nncNivel === 2) { nncComposer = null; }
+            else { nncDpr = 1; renderer.shadowMap.enabled = false; onWindowResize(); }
+            nncNivel--;
         }
 
         function animate() {
@@ -882,7 +951,8 @@ nncLive();setInterval(nncLive,15000);
             if (heatmapGroup) heatmapGroup.rotation.y += 0.0006;
 
             controls.update(); 
-            renderer.render(scene, camera);
+            if (nncComposer) nncComposer.render(); else renderer.render(scene, camera);
+            nncMedirFps();
             drawMiniRadar();
         }
 

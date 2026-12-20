@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
-from .config import CACHE_DIR, METEO_CACHE_S, STATION, USER_AGENT
+from .config import CACHE_DIR, METEO_CACHE_S, STATION, TLE_CACHE_S, USER_AGENT
 
 CACHE_FILE = CACHE_DIR / "meteo.json"
 MADRID = ZoneInfo("Europe/Madrid")
@@ -170,3 +170,148 @@ def get_meteo(lat: float | None = None, lon: float | None = None, force: bool = 
     if result.get("ok"):
         _save_cache(result)
     return result
+
+
+# ---------------------------------------------------------------------------
+# Pronostico HORARIO de nubosidad (Open-Meteo) para asignar meteo por pase.
+# Es un MODELO DE PRONOSTICO, no una observacion del cielo; no promete
+# visibilidad ni brillo.
+# ---------------------------------------------------------------------------
+HOURLY_CACHE_FILE = CACHE_DIR / "meteo_hourly.json"
+HOURLY_VARS = ("cloud_cover", "cloud_cover_low", "cloud_cover_mid", "cloud_cover_high")
+NATURALEZA_PRONOSTICO = "modelo_pronostico_no_observacion"
+
+
+def _load_hourly_cache() -> dict[str, Any] | None:
+    try:
+        if HOURLY_CACHE_FILE.exists():
+            return json.loads(HOURLY_CACHE_FILE.read_text())
+    except Exception:  # noqa: BLE001
+        return None
+    return None
+
+
+def get_hourly_cloud_forecast(lat: float | None = None, lon: float | None = None, force: bool = False,
+                             forecast_days: int = 4) -> dict[str, Any]:
+    """Hourly cloud-cover forecast from Open-Meteo in UTC.
+
+    Returns {"ok": bool, "horas": {"YYYY-MM-DDTHH:MM" (UTC): {cloud_cover, ...}}, ...}.
+    Cache TTL = METEO_CACHE_S. On API failure falls back to a cached forecast younger than
+    TLE_CACHE_S (marked stale_cache); otherwise ok=False so callers keep
+    'incertidumbre_meteo_sin_dato'. Never raises.
+    """
+    lat = STATION["lat_deg"] if lat is None else lat
+    lon = STATION["lon_deg"] if lon is None else lon
+    cached = _load_hourly_cache()
+    if cached and not force and cached.get("ok"):
+        age = time.time() - cached.get("_cached_at", 0)
+        if age < METEO_CACHE_S:
+            out = dict(cached)
+            out["cache_hit"] = True
+            out["cache_age_s"] = round(age, 1)
+            return out
+    params = {
+        "latitude": lat,
+        "longitude": lon,
+        "hourly": ",".join(HOURLY_VARS),
+        "timezone": "UTC",
+        "forecast_days": int(forecast_days),
+    }
+    result: dict[str, Any]
+    try:
+        with httpx.Client(timeout=httpx.Timeout(10.0, connect=5.0), headers={"User-Agent": USER_AGENT}) as client:
+            resp = client.get("https://api.open-meteo.com/v1/forecast", params=params)
+        if resp.status_code == 200:
+            data = resp.json()
+            h = data.get("hourly") or {}
+            times = h.get("time") or []
+            horas: dict[str, Any] = {}
+            for i, t in enumerate(times):
+                row = {}
+                for v in HOURLY_VARS:
+                    vals = h.get(v) or []
+                    row[v] = vals[i] if i < len(vals) else None
+                horas[str(t)[:16]] = row
+            result = {
+                "ok": bool(horas),
+                "http_status": 200,
+                "fuente": "open_meteo",
+                "naturaleza": NATURALEZA_PRONOSTICO,
+                "timezone": "UTC",
+                "horas": horas,
+                "fetched_at_madrid": _now_iso(),
+            }
+            if not horas:
+                result["error"] = "respuesta_sin_hourly"
+        else:
+            result = {"ok": False, "http_status": resp.status_code, "fuente": "open_meteo",
+                      "error": (resp.text or "")[:200]}
+    except httpx.HTTPError as e:
+        result = {"ok": False, "http_status": f"error:{type(e).__name__}", "fuente": "open_meteo", "error": str(e)[:200]}
+    except Exception as e:  # noqa: BLE001  (JSON invalido, etc.)
+        result = {"ok": False, "http_status": f"error:{type(e).__name__}", "fuente": "open_meteo", "error": str(e)[:200]}
+
+    if result.get("ok"):
+        result["_cached_at"] = time.time()
+        result["cache_hit"] = False
+        try:
+            HOURLY_CACHE_FILE.write_text(json.dumps(result, ensure_ascii=False, indent=2))
+        except Exception:  # noqa: BLE001
+            pass
+        return result
+    if cached and cached.get("ok"):
+        age = time.time() - cached.get("_cached_at", 0)
+        if age < TLE_CACHE_S:
+            stale = dict(cached)
+            stale["fuente"] = f"{cached.get('fuente', 'open_meteo')}|stale_cache"
+            stale["stale"] = True
+            stale["cache_hit"] = True
+            stale["cache_age_s"] = round(age, 1)
+            stale["error_actualizacion"] = {"http_status": result.get("http_status"), "error": result.get("error", "")}
+            return stale
+    result["horas"] = {}
+    return result
+
+
+def cloud_forecast_at(forecast: dict[str, Any] | None, t_utc_iso: str, max_dt_s: float = 1800.0) -> dict[str, Any] | None:
+    """Nearest hourly sample (UTC) to t_utc_iso, only if within max_dt_s and cloud_cover present."""
+    if not forecast or not forecast.get("ok") or not t_utc_iso:
+        return None
+    try:
+        t = datetime.fromisoformat(str(t_utc_iso).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if t.tzinfo is None:
+        t = t.replace(tzinfo=timezone.utc)
+    t = t.astimezone(timezone.utc)
+    best = None
+    for key, row in (forecast.get("horas") or {}).items():
+        try:
+            ht = datetime.fromisoformat(key).replace(tzinfo=timezone.utc)
+        except ValueError:
+            continue
+        dt = abs((ht - t).total_seconds())
+        if best is None or dt < best[0]:
+            best = (dt, key, row)
+    if best is None or best[0] > max_dt_s:
+        return None
+    cc = (best[2] or {}).get("cloud_cover")
+    try:
+        cc = float(cc)
+    except (TypeError, ValueError):
+        return None
+    if cc != cc:
+        return None
+    return {
+        "cloud_cover_pct": cc,
+        "cloud_cover_low_pct": best[2].get("cloud_cover_low"),
+        "cloud_cover_mid_pct": best[2].get("cloud_cover_mid"),
+        "cloud_cover_high_pct": best[2].get("cloud_cover_high"),
+        "hora_pronostico_utc": best[1] + "Z",
+        "hora_referencia_utc": t.isoformat(timespec="seconds").replace("+00:00", "Z"),
+        "dt_min": round(best[0] / 60.0, 1),
+        "fuente": forecast.get("fuente", "open_meteo"),
+        "consultado_madrid": forecast.get("fetched_at_madrid", ""),
+        "naturaleza": NATURALEZA_PRONOSTICO,
+        "nota": "Pronostico horario de modelo, no observacion del cielo; no implica visibilidad ni brillo.",
+    }

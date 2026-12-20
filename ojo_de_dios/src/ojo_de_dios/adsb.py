@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 from datetime import datetime, timezone
 from typing import Any
@@ -20,6 +21,70 @@ MADRID = ZoneInfo("Europe/Madrid")
 
 def _now_madrid() -> str:
     return datetime.now(MADRID).isoformat(timespec="seconds")
+
+
+# ---------------------------------------------------------------------------
+# Diagnostico de errores por fuente ADS-B (detalle breve y saneado).
+# No cambia el User-Agent ni la cadena de fallback.
+# ---------------------------------------------------------------------------
+_SECRET_RE = re.compile(
+    r"(?i)((?:api[_-]?key|apikey|access[_-]?token|token|authorization|bearer|secret|password|passwd|key)=)[^&\s\"']+"
+    r"|((?:authorization|bearer)\s*[:=]?\s+)[^\s\"',]+"
+)
+
+
+def sanitize_detail(text: Any, limit: int = 160) -> str:
+    """Short, single-line detail with credential-looking values redacted."""
+    s = "" if text is None else str(text)
+    s = _SECRET_RE.sub(lambda m: (m.group(1) or m.group(2) or "") + "<redacted>", s)
+    s = " ".join(s.split())
+    return s[:limit]
+
+
+def _extract_message(resp: httpx.Response) -> str:
+    try:
+        j = resp.json()
+    except Exception:  # noqa: BLE001
+        j = None
+    if isinstance(j, dict):
+        for k in ("message", "error", "detail", "reason"):
+            v = j.get(k)
+            if isinstance(v, str) and v.strip():
+                return v
+            if isinstance(v, dict) and isinstance(v.get("message"), str):
+                return v["message"]
+    return resp.text or ""
+
+
+def diagnose_http_error(resp: httpx.Response) -> dict[str, Any]:
+    """Detail for a non-200 HTTP response."""
+    msg = sanitize_detail(_extract_message(resp))
+    low = msg.lower()
+    requiere = resp.status_code in (401, 403) and ("api key" in low or "apikey" in low or "api_key" in low)
+    out: dict[str, Any] = {"detalle_error": msg, "tipo_error": f"HTTP{resp.status_code}", "requiere_api_key": requiere}
+    if requiere:
+        out["estado_proveedor"] = "requiere_api_key"
+    elif resp.status_code == 429:
+        out["estado_proveedor"] = "limite_de_tasa"
+    elif resp.status_code in (401, 403):
+        out["estado_proveedor"] = "acceso_denegado"
+    else:
+        out["estado_proveedor"] = f"http_{resp.status_code}"
+    return out
+
+
+def diagnose_network_error(e: BaseException) -> dict[str, Any]:
+    """Detail for a transport error; keeps the specific class (ConnectTimeout, ReadTimeout, ConnectError...)."""
+    name = type(e).__name__
+    if isinstance(e, httpx.TimeoutException):
+        estado = "timeout_red"
+    elif isinstance(e, httpx.ConnectError):
+        estado = "error_conexion"
+    else:
+        estado = "error_red"
+    return {"detalle_error": sanitize_detail(str(e)), "tipo_error": name, "requiere_api_key": False,
+            "estado_proveedor": estado}
+
 
 
 def _normalize_aircraft(raw: dict[str, Any], station_lat: float, station_lon: float, fuente: str) -> dict[str, Any]:
@@ -72,7 +137,7 @@ def _fetch_adsb_lol_raw(client: httpx.Client, lat: float, lon: float, radius_nm:
     url = f"https://api.adsb.lol/v2/point/{lat}/{lon}/{int(radius_nm)}"
     resp = client.get(url)
     if resp.status_code != 200:
-        return {"ok": False, "http_status": resp.status_code, "fuente": "adsb_lol", "aircraft": []}
+        return {"ok": False, "http_status": resp.status_code, "fuente": "adsb_lol", "aircraft": [], **diagnose_http_error(resp)}
     data = resp.json()
     acs = []
     for raw in data.get("ac") or []:
@@ -100,7 +165,7 @@ def _fetch_opensky_raw(client: httpx.Client, lat: float, lon: float, radius_nm: 
     }
     resp = client.get("https://opensky-network.org/api/states/all", params=params)
     if resp.status_code != 200:
-        return {"ok": False, "http_status": resp.status_code, "fuente": "opensky", "aircraft": []}
+        return {"ok": False, "http_status": resp.status_code, "fuente": "opensky", "aircraft": [], **diagnose_http_error(resp)}
     data = resp.json()
     acs = []
     for s in data.get("states") or []:
@@ -140,7 +205,8 @@ def _fetch_airplanes_live_raw(client: httpx.Client, lat: float, lon: float, radi
             "http_status": resp.status_code,
             "fuente": "airplanes_live",
             "aircraft": [],
-            "error": resp.text[:200],
+            "error": sanitize_detail(resp.text, 200),
+            **diagnose_http_error(resp),
         }
     data = resp.json()
     acs = []
@@ -172,21 +238,21 @@ def get_adsb(lat: float | None = None, lon: float | None = None, radius_nm: floa
 
     with httpx.Client(timeout=httpx.Timeout(10.0, connect=5.0), headers={"User-Agent": USER_AGENT}, follow_redirects=True) as client:
         result = _fetch_adsb_lol(client, lat, lon, radius_nm)
-        fallbacks = [{"fuente": "adsb_lol", "http_status": result.get("http_status"), "ok": result.get("ok")}]
+        fallbacks = [_fallback_row("adsb_lol", result)]
         if not result.get("ok"):
             os_res = _fetch_opensky(client, lat, lon, radius_nm)
-            fallbacks.append({"fuente": "opensky", "http_status": os_res.get("http_status"), "ok": os_res.get("ok")})
+            fallbacks.append(_fallback_row("opensky", os_res))
             if os_res.get("ok"):
                 result = os_res
             else:
                 al = _fetch_airplanes_live(client, lat, lon, radius_nm)
-                fallbacks.append({"fuente": "airplanes_live", "http_status": al.get("http_status"), "ok": al.get("ok")})
+                fallbacks.append(_fallback_row("airplanes_live", al))
                 result = al
 
     result["fallbacks_tried"] = fallbacks if "fallbacks" not in result else result.get("fallbacks_tried", fallbacks)
     # Always record that we tried adsb.lol first when ok
     if result.get("fuente") == "adsb_lol":
-        result["fallbacks_tried"] = [{"fuente": "adsb_lol", "http_status": 200, "ok": True}]
+        result["fallbacks_tried"] = [_fallback_row("adsb_lol", result)]
     result["_cached_at"] = time.time()
     result["cache_hit"] = False
     result["station"] = {"lat_deg": lat, "lon_deg": lon, "coord_status": STATION["coord_status"]}
@@ -195,6 +261,14 @@ def get_adsb(lat: float | None = None, lon: float | None = None, radius_nm: floa
         result["aircraft"] = sorted(result.get("aircraft") or [], key=lambda a: a.get("dist_km") or 1e9)
         CACHE_FILE.write_text(json.dumps(result, ensure_ascii=False, indent=2))
     return result
+
+
+def _fallback_row(fuente: str, res: dict[str, Any]) -> dict[str, Any]:
+    row = {"fuente": fuente, "http_status": res.get("http_status"), "ok": res.get("ok")}
+    for k in ("detalle_error", "tipo_error", "requiere_api_key", "estado_proveedor"):
+        if k in res and not res.get("ok"):
+            row[k] = res[k]
+    return row
 
 
 def crosscheck(
@@ -244,18 +318,18 @@ def _fetch_adsb_lol(client, lat, lon, radius_nm):
     try:
         return _fetch_adsb_lol_raw(client, lat, lon, radius_nm)
     except httpx.HTTPError as e:
-        return {"ok": False, "http_status": f"error:{type(e).__name__}", "fuente": "adsb_lol", "aircraft": [], "error": str(e)[:200]}
+        return {"ok": False, "http_status": f"error:{type(e).__name__}", "fuente": "adsb_lol", "aircraft": [], "error": sanitize_detail(str(e), 200), **diagnose_network_error(e)}
 
 
 def _fetch_opensky(client, lat, lon, radius_nm):
     try:
         return _fetch_opensky_raw(client, lat, lon, radius_nm)
     except httpx.HTTPError as e:
-        return {"ok": False, "http_status": f"error:{type(e).__name__}", "fuente": "opensky", "aircraft": [], "error": str(e)[:200]}
+        return {"ok": False, "http_status": f"error:{type(e).__name__}", "fuente": "opensky", "aircraft": [], "error": sanitize_detail(str(e), 200), **diagnose_network_error(e)}
 
 
 def _fetch_airplanes_live(client, lat, lon, radius_nm):
     try:
         return _fetch_airplanes_live_raw(client, lat, lon, radius_nm)
     except httpx.HTTPError as e:
-        return {"ok": False, "http_status": f"error:{type(e).__name__}", "fuente": "airplanes_live", "aircraft": [], "error": str(e)[:200]}
+        return {"ok": False, "http_status": f"error:{type(e).__name__}", "fuente": "airplanes_live", "aircraft": [], "error": sanitize_detail(str(e), 200), **diagnose_network_error(e)}

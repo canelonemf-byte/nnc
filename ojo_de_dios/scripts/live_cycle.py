@@ -73,6 +73,9 @@ def probe_table() -> list[dict]:
                 "count": adsb.get("count"),
                 "nearest_flight": ((adsb.get("aircraft") or [{}])[0].get("flight") if adsb.get("aircraft") else ""),
             },
+            "diagnostico_fallbacks": adsb.get("fallbacks_tried") or [],
+            **({k: adsb[k] for k in ("detalle_error", "tipo_error", "requiere_api_key", "estado_proveedor") if k in adsb}
+               if not adsb.get("ok") else {}),
         }
     )
     # airplanes.live status (explicit probe for table)
@@ -84,6 +87,7 @@ def probe_table() -> list[dict]:
             self.status_code = f"error:{type(e).__name__}"
             self.content = b""
             self.text = str(e)[:120]
+            self.exc = e
 
     def _safe(client, *a, **k):
         try:
@@ -104,6 +108,14 @@ def probe_table() -> list[dict]:
             params={"lat": STATION["lat_deg"], "lon": STATION["lon_deg"]},
             headers={"User-Agent": USER_AGENT},
         )
+    def _diag(resp) -> dict:
+        """Detalle breve y saneado del error (HTTP o red); vacio si ok."""
+        if getattr(resp, "exc", None) is not None:
+            return adsb_mod.diagnose_network_error(resp.exc)
+        if resp.status_code != 200:
+            return adsb_mod.diagnose_http_error(resp)
+        return {}
+
     rows.append(
         {
             "api": "opensky",
@@ -112,6 +124,7 @@ def probe_table() -> list[dict]:
             "time_madrid": datetime.now(MADRID).isoformat(timespec="seconds"),
             "ok": r_os.status_code == 200,
             "sample": {"bytes": len(r_os.content)},
+            **_diag(r_os),
         }
     )
     rows.append(
@@ -121,7 +134,8 @@ def probe_table() -> list[dict]:
             "http_status": r_al.status_code,
             "time_madrid": datetime.now(MADRID).isoformat(timespec="seconds"),
             "ok": r_al.status_code == 200,
-            "sample": {"error": r_al.text[:120] if r_al.status_code != 200 else ""},
+            "sample": {"error": adsb_mod.sanitize_detail(r_al.text, 120) if r_al.status_code != 200 else ""},
+            **_diag(r_al),
         }
     )
     rows.append(
@@ -132,6 +146,7 @@ def probe_table() -> list[dict]:
             "time_madrid": datetime.now(MADRID).isoformat(timespec="seconds"),
             "ok": r_met.status_code == 200,
             "sample": {},
+            **_diag(r_met),
         }
     )
     STATE.live_probes = {r["api"]: r for r in rows}

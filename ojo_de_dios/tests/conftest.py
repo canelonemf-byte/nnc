@@ -24,13 +24,13 @@ def offline(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def _isolated_cache(monkeypatch, tmp_path):
-    """Los tests nunca escriben en data/cache real; usan una copia aislada en tmp_path."""
+def _cache_aislada(monkeypatch, tmp_path):
+    """A2: los tests nunca escriben en data/cache real (TLE/meteo/ADS-B); usan una copia en tmp_path."""
     from ojo_de_dios import adsb, meteo, tle
-    for mod, attrs in ((tle, ("CACHE_FILE", "TLE_TEXT_FILE")), (meteo, ("CACHE_FILE",)), (adsb, ("CACHE_FILE",))):
+    for mod, attrs in ((tle, ("CACHE_FILE", "TLE_TEXT_FILE")), (meteo, ("CACHE_FILE", "HOURLY_CACHE_FILE")), (adsb, ("CACHE_FILE",))):
         for attr in attrs:
             real = getattr(mod, attr)
             copia = tmp_path / real.name
             if real.exists() and not copia.exists():
-                shutil.copyfile(real, copia)
+                shutil.copy2(real, copia)
             monkeypatch.setattr(mod, attr, copia)

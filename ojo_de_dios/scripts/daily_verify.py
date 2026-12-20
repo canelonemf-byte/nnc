@@ -2,12 +2,23 @@
 """
 Daily verification for Ojo de Dios. Usage:
   cd ojo_de_dios && .venv/bin/python scripts/daily_verify.py
+  .venv/bin/python scripts/daily_verify.py --help
 Writes data/runs/daily_<stamp>.json (never overwrites history) + data/daily_verif_latest.json,
 compares with data/state/daily_state.json and only flags NEW alerts (dedup by key).
 Starts its own uvicorn on a free port and stops only that PID.
+
+Exit codes:
+  0  flujo completado (el resultado ok/fallo de tests/endpoints va dentro del JSON)
+  2  excepcion no capturada -> data/runs/daily_<stamp>_FALLO.json
+  3  preflight fallido (interprete .venv ausente o modulos no importables) -> data/runs/daily_<stamp>_FALLO.json
+
+Note: if the .venv interpreter itself does not exist, this script cannot start when invoked
+with .venv/bin/python (the shell fails before Python runs). Invoke it with any Python 3 that
+has the stdlib; the preflight then checks the .venv interpreter and records the failure.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import signal
@@ -15,6 +26,7 @@ import socket
 import subprocess
 import sys
 import time
+import traceback
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -26,13 +38,80 @@ PY = str(ROOT / ".venv" / "bin" / "python")
 MADRID = ZoneInfo("Europe/Madrid")
 RUNS = ROOT / "data" / "runs"
 STATE = ROOT / "data" / "state" / "daily_state.json"
-RUNS.mkdir(parents=True, exist_ok=True)
-STATE.parent.mkdir(parents=True, exist_ok=True)
 ENV = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
+REQUIRED_MODULES = ("httpx", "fastapi", "uvicorn", "skyfield", "pytest")
+EXIT_UNCAUGHT = 2
+EXIT_PREFLIGHT = 3
+API_KEYS = ("api", "ok", "http_status", "fuente", "time_madrid")
+API_DIAG_KEYS = ("detalle_error", "tipo_error", "requiere_api_key", "estado_proveedor", "diagnostico_fallbacks")
 
 
 def now() -> str:
     return datetime.now(MADRID).isoformat(timespec="seconds")
+
+
+def _stamp() -> str:
+    return datetime.now(MADRID).strftime("%Y%m%dT%H%M%S")
+
+
+def write_failure(stamp: str, fase: str, exit_code: int, motivo: dict) -> Path:
+    """Write an explicit failure record; never touches daily_state.json nor daily_verif_latest.json."""
+    RUNS.mkdir(parents=True, exist_ok=True)
+    out = RUNS / f"daily_{stamp}_FALLO.json"
+    k = 1
+    while out.exists():  # never overwrite history
+        out = RUNS / f"daily_{stamp}_{k}_FALLO.json"
+        k += 1
+    payload = {
+        "run_at_madrid": now(),
+        "estado": "FALLO",
+        "fase": fase,
+        "exit_code": exit_code,
+        "motivo": motivo,
+        "interprete_esperado": PY,
+        "nota": "Verificacion NO completada; no usar datos anteriores como si fueran de esta ejecucion.",
+    }
+    out.write_text(json.dumps(payload, ensure_ascii=False, indent=2))
+    return out
+
+
+def preflight(py: str | None = None) -> dict:
+    """Check that the .venv interpreter exists and can import the required modules."""
+    py = PY if py is None else py
+    res: dict = {"interprete": py, "modulos_requeridos": list(REQUIRED_MODULES), "ok": False}
+    if not Path(py).exists():
+        res.update({"motivo": "interprete_inexistente", "detalle": f"no existe {py}"})
+        return res
+    code = (
+        "import importlib, json, sys\n"
+        "bad = {}\n"
+        f"for m in {list(REQUIRED_MODULES)!r}:\n"
+        "    try:\n"
+        "        importlib.import_module(m)\n"
+        "    except Exception as e:\n"
+        "        bad[m] = type(e).__name__ + ': ' + str(e)[:200]\n"
+        "print(json.dumps({'python': sys.version.split()[0], 'faltan': bad}))\n"
+    )
+    try:
+        r = subprocess.run([py, "-c", code], cwd=ROOT, env=ENV, capture_output=True, text=True, timeout=120)
+    except Exception as e:  # noqa: BLE001
+        res.update({"motivo": "interprete_no_ejecutable", "detalle": f"{type(e).__name__}: {str(e)[:200]}"})
+        return res
+    res["exit_code"] = r.returncode
+    if r.returncode != 0:
+        res.update({"motivo": "interprete_error", "detalle": (r.stderr or r.stdout)[-500:]})
+        return res
+    try:
+        info = json.loads(r.stdout.strip().splitlines()[-1])
+    except Exception:  # noqa: BLE001
+        res.update({"motivo": "preflight_salida_no_json", "detalle": r.stdout[-500:]})
+        return res
+    res["python"] = info.get("python", "")
+    if info.get("faltan"):
+        res.update({"motivo": "modulos_no_importables", "modulos_faltantes": info["faltan"]})
+        return res
+    res["ok"] = True
+    return res
 
 
 def free_port() -> int:
@@ -94,8 +173,19 @@ def smoke(port: int) -> list[dict]:
     return out
 
 
-def main() -> int:
-    stamp = datetime.now(MADRID).strftime("%Y%m%dT%H%M%S")
+def api_row(r: dict) -> dict:
+    """API table row: base keys as before + diagnostic keys only when present."""
+    row = {k: r.get(k) for k in API_KEYS}
+    for k in API_DIAG_KEYS:
+        if k in r:
+            row[k] = r[k]
+    return row
+
+
+def main(stamp: str | None = None) -> int:
+    stamp = stamp or _stamp()
+    RUNS.mkdir(parents=True, exist_ok=True)
+    STATE.parent.mkdir(parents=True, exist_ok=True)
     rep: dict = {"run_at_madrid": now(), "pytest": run_pytest()}
     port = free_port()
     log = open(RUNS / f"uvicorn_{stamp}.log", "w")
@@ -112,12 +202,17 @@ def main() -> int:
         rep["endpoints"] = smoke(port)
     finally:
         srv.send_signal(signal.SIGTERM)  # only our own PID
-        srv.wait(timeout=10)
+        try:
+            srv.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            srv.kill()
+            srv.wait(timeout=10)
+        log.close()
     rep["endpoints_all_ok"] = all(e["ok"] for e in rep["endpoints"])
     lc = subprocess.run([PY, "scripts/live_cycle.py"], cwd=ROOT, env=ENV, capture_output=True, text=True, timeout=600)
     rep["live_cycle"] = {"exit_code": lc.returncode, "ok": lc.returncode == 0, "stderr_tail": lc.stderr[-500:]}
     cyc = json.loads((ROOT / "data" / "live_cycle_result.json").read_text()) if lc.returncode == 0 else {}
-    apis = [{k: r.get(k) for k in ("api", "ok", "http_status", "fuente", "time_madrid")} for r in cyc.get("live_api_table", [])]
+    apis = [api_row(r) for r in cyc.get("live_api_table", [])]
     rep["apis"] = apis
     passes = (cyc.get("iss_pass") or {}).get("pases") or []
     rep["iss_pases"] = passes
@@ -149,5 +244,34 @@ def main() -> int:
     return 0
 
 
+def cli(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="daily_verify.py",
+        description="Verificacion diaria de Ojo de Dios / NNC Consola: preflight, pytest, endpoints, ciclo en vivo y comparacion de alertas.",
+        epilog="Codigos de salida: 0 = flujo completado; 2 = excepcion no capturada; 3 = preflight fallido. "
+               "Los fallos escriben data/runs/daily_<stamp>_FALLO.json.",
+    )
+    parser.parse_args(argv)  # --help / -h prints usage and exits 0 before running anything
+    stamp = _stamp()
+    try:
+        pf = preflight()
+    except Exception as e:  # noqa: BLE001
+        pf = {"ok": False, "motivo": "preflight_excepcion", "detalle": f"{type(e).__name__}: {str(e)[:200]}"}
+    if not pf.get("ok"):
+        out = write_failure(stamp, "preflight", EXIT_PREFLIGHT, pf)
+        print(f"daily_verify FALLO preflight: {pf.get('motivo')} -> {out}", file=sys.stderr)
+        print(json.dumps(pf, ensure_ascii=False), file=sys.stderr)
+        return EXIT_PREFLIGHT
+    try:
+        return main(stamp)
+    except Exception as e:  # noqa: BLE001
+        tb = traceback.format_exc()
+        out = write_failure(stamp, "ejecucion", EXIT_UNCAUGHT,
+                            {"tipo_error": type(e).__name__, "mensaje": str(e)[:500], "traceback": tb[-4000:]})
+        print(f"daily_verify FALLO ejecucion: {type(e).__name__}: {e} -> {out}", file=sys.stderr)
+        print(tb, file=sys.stderr)
+        return EXIT_UNCAUGHT
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(cli())
