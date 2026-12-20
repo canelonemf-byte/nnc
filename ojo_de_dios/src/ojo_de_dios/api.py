@@ -6,14 +6,14 @@ from typing import Any, Optional
 from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, HTTPException, Query
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from . import adsb as adsb_mod
 from . import meteo as meteo_mod
 from . import tle as tle_mod
 from .ags_lora import ags_core_supervisor_message, pack_lora_uplink
 from .config import EVIDENCE_RULES, HARDWARE, STATION, STATE, THRESHOLDS
-from .hypotheses import evaluate_detection
+from .hypotheses import evaluate_detection, evaluate_track
 from .math_geo import equations_doc, sha256_canonical, wgs84_to_ecef
 
 MADRID = ZoneInfo("Europe/Madrid")
@@ -198,3 +198,64 @@ def adsb_crosscheck(
         "fetched_at_madrid": out.get("fetched_at_madrid"),
     }
     return out
+
+
+class TrackPointIn(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False, extra="forbid")
+    t_utc: str = Field(min_length=1, max_length=64)
+    az_deg: float = Field(ge=0.0, lt=360.0)
+    el_deg: float = Field(ge=-90.0, le=90.0)
+    sigma_az_deg: float = Field(gt=0.0, le=90.0)
+    sigma_el_deg: float = Field(gt=0.0, le=90.0)
+    r_medido_m: Optional[float] = Field(default=None, gt=0.0)
+    sigma_r_m: Optional[float] = Field(default=None, gt=0.0)
+
+
+class TrackAnalyzeIn(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False, extra="forbid")
+    id: str = Field(default="", max_length=128)
+    points: list[TrackPointIn] = Field(min_length=2, max_length=10_000)
+    modo: str = "experimento"
+    origen: str = ""
+    t_sync: bool = False
+    camaras_coincidentes: int = Field(default=0, ge=0, le=16)
+    norad_hint: Optional[int] = Field(default=None, ge=1, le=999999)
+    usar_catalogo_estaciones: bool = True
+    force_h1: bool = False
+    force_h2: bool = False
+    adsb_aircraft: Optional[dict[str, Any]] = None
+    artefacto_sensor: bool = False
+    wind_drift_error_pct: Optional[float] = None
+    parallax_high: Optional[bool] = None
+    size_angular_incoherent: bool = False
+    optical_geometry_coherent: Optional[bool] = None
+    spectral_anomaly: Optional[bool] = None
+    fuente_independiente: bool = False
+    revision_externa: bool = False
+
+    @model_validator(mode="after")
+    def _validate_timestamps_strictly_increasing(self) -> "TrackAnalyzeIn":
+        prev: datetime | None = None
+        for idx, pt in enumerate(self.points):
+            try:
+                dt = datetime.fromisoformat(pt.t_utc.strip().replace("Z", "+00:00"))
+            except ValueError as exc:
+                raise ValueError(f"points[{idx}].t_utc formato ISO8601 invalido") from exc
+            if dt.tzinfo is None:
+                raise ValueError(f"points[{idx}].t_utc debe incluir zona horaria (Z u offset)")
+            dt_utc = dt.astimezone(timezone.utc)
+            if prev is not None and dt_utc <= prev:
+                raise ValueError(f"points[{idx}].t_utc debe ser estrictamente creciente")
+            prev = dt_utc
+        return self
+
+
+@app.post("/track/analyze")
+@app.post("/api/v1/track/analyze")
+def track_analyze(body: TrackAnalyzeIn) -> dict[str, Any]:
+    req = body.model_dump()
+    modo = req.pop("modo", "experimento")
+    try:
+        return evaluate_track(req, modo=modo)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
