@@ -27,7 +27,7 @@ def offline(monkeypatch):
 def _cache_aislada(monkeypatch, tmp_path):
     """A2: los tests nunca escriben en data/cache real (TLE/meteo/ADS-B); usan una copia en tmp_path."""
     from ojo_de_dios import adsb, meteo, tle
-    for mod, attrs in ((tle, ("CACHE_FILE", "TLE_TEXT_FILE")), (meteo, ("CACHE_FILE", "HOURLY_CACHE_FILE")), (adsb, ("CACHE_FILE",))):
+    for mod, attrs in ((tle, ("CACHE_FILE", "TLE_TEXT_FILE", "STATIONS_CACHE_FILE", "STATIONS_TLE_TEXT_FILE")), (meteo, ("CACHE_FILE", "HOURLY_CACHE_FILE")), (adsb, ("CACHE_FILE",))):
         for attr in attrs:
             real = getattr(mod, attr)
             copia = tmp_path / real.name

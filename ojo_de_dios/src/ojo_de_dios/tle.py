@@ -263,3 +263,239 @@ def satellite_azel_at(
         "range_km": float(dist.km),
         "tle_fuente": meta.get("fuente", ""),
     }
+
+
+STATIONS_CACHE_FILE = CACHE_DIR / "tle_stations.json"
+STATIONS_TLE_TEXT_FILE = CACHE_DIR / "tle_stations.txt"
+
+
+def _parse_tle_catalog(tle_text: str) -> list[dict[str, Any]]:
+    """Parse 3-line (or 2-line) TLE catalog text into a list of satellite entries."""
+    lines = [ln.rstrip() for ln in tle_text.splitlines() if ln.strip()]
+    entries: list[dict[str, Any]] = []
+    i = 0
+    while i < len(lines):
+        if lines[i].startswith("1 ") and i + 1 < len(lines) and lines[i + 1].startswith("2 "):
+            l1, l2 = lines[i], lines[i + 1]
+            name = f"NORAD-{l1[2:7].strip()}"
+            i += 2
+        elif i + 2 < len(lines) and lines[i + 1].startswith("1 ") and lines[i + 2].startswith("2 "):
+            name, l1, l2 = lines[i].strip(), lines[i + 1], lines[i + 2]
+            i += 3
+        else:
+            i += 1
+            continue
+        try:
+            norad = int(l1[2:7].strip())
+        except ValueError:
+            continue
+        entries.append({"norad": norad, "name": name, "line1": l1, "line2": l2})
+    return entries
+
+
+def fetch_celestrak_stations(force: bool = False) -> dict[str, Any]:
+    """
+    Fetch and cache (6h via TLE_CACHE_S) Celestrak GROUP=stations TLE catalog
+    (ISS, CSS/Tiangong, and other bright space stations) for multi-satellite H2 exclusion.
+    Falls back cleanly to stale cache or single-satellite ISS (25544) if Celestrak fails.
+    """
+    if STATIONS_CACHE_FILE.exists() and not force:
+        cached = json.loads(STATIONS_CACHE_FILE.read_text())
+        age = time.time() - cached.get("_cached_at", 0)
+        if age < TLE_CACHE_S and cached.get("satellites"):
+            cached["cache_hit"] = True
+            cached["cache_age_s"] = round(age, 1)
+            return cached
+
+    url = "https://celestrak.org/NORAD/elements/gp.php?GROUP=stations&FORMAT=tle"
+    http_status: int | str
+    tle_text = ""
+    try:
+        with httpx.Client(timeout=httpx.Timeout(15.0, connect=5.0), headers={"User-Agent": USER_AGENT}, follow_redirects=True) as client:
+            r = client.get(url)
+            http_status = r.status_code
+            if r.status_code == 200:
+                tle_text = r.text.strip()
+    except httpx.HTTPError as e:
+        http_status = f"error:{type(e).__name__}"
+
+    entries = _parse_tle_catalog(tle_text) if tle_text else []
+    if http_status == 200 and entries:
+        STATIONS_TLE_TEXT_FILE.write_text(tle_text + "\n")
+        out = {
+            "ok": True,
+            "http_status": 200,
+            "fuente": "celestrak_stations",
+            "count": len(entries),
+            "satellites": entries,
+            "fetched_at_madrid": _now_madrid_iso(),
+            "_cached_at": time.time(),
+            "cache_hit": False,
+        }
+        STATIONS_CACHE_FILE.write_text(json.dumps(out, ensure_ascii=False, indent=2))
+        return out
+
+    # Fallback 1: stale stations cache
+    if STATIONS_CACHE_FILE.exists():
+        cached = json.loads(STATIONS_CACHE_FILE.read_text())
+        if cached.get("satellites"):
+            cached["ok"] = True
+            cached["stale"] = True
+            cached["fuente"] = "celestrak_stations|local_stale"
+            cached["http_status"] = http_status
+            cached["cache_age_s"] = round(time.time() - cached.get("_cached_at", 0), 1)
+            return cached
+
+    # Fallback 2: single-satellite ISS (25544)
+    iss_meta = fetch_celestrak_tle(norad=25544)
+    if iss_meta.get("ok"):
+        iss_entries = _parse_tle_catalog(iss_meta.get("tle_text") or "")
+        return {
+            "ok": True,
+            "http_status": http_status,
+            "fuente": "fallback_solo_iss",
+            "count": len(iss_entries),
+            "satellites": iss_entries,
+            "fetched_at_madrid": iss_meta.get("fetched_at_madrid", _now_madrid_iso()),
+            "cache_hit": bool(iss_meta.get("cache_hit")),
+            "fallback": True,
+        }
+
+    return {
+        "ok": False,
+        "http_status": http_status,
+        "fuente": "celestrak_stations",
+        "count": 0,
+        "satellites": [],
+        "error": "stations fetch failed and ISS fallback unavailable",
+    }
+
+
+def crosscheck_satellites_at(
+    t_utc: datetime,
+    az_deg: float,
+    el_deg: float,
+    *,
+    sep_deg_max: float = 0.3,
+    dt_s_max: int = 3,
+    norad_hint: int | None = None,
+    use_stations_catalog: bool = True,
+    lat: float | None = None,
+    lon: float | None = None,
+    h_m: float | None = None,
+) -> dict[str, Any]:
+    """
+    Quantitative multi-satellite angular crosscheck against Celestrak 'stations' catalog
+    (plus optional norad_hint). Uses Vincenty great-circle angular separation over t +/- dt_s_max.
+    """
+    from .track_analysis import great_circle_sep_deg
+
+    lat = STATION["lat_deg"] if lat is None else lat
+    lon = STATION["lon_deg"] if lon is None else lon
+    h_m = STATION["h_ell_m"] if h_m is None else h_m
+    if t_utc.tzinfo is None:
+        t_utc = t_utc.replace(tzinfo=timezone.utc)
+    else:
+        t_utc = t_utc.astimezone(timezone.utc)
+
+    entries: list[dict[str, Any]] = []
+    fuente = ""
+    if use_stations_catalog:
+        cat = fetch_celestrak_stations()
+        fuente = cat.get("fuente", "celestrak_stations")
+        if cat.get("ok"):
+            entries = list(cat.get("satellites") or [])
+
+    seen_norads = {e["norad"] for e in entries}
+    if norad_hint is not None and norad_hint not in seen_norads:
+        try:
+            meta = fetch_celestrak_tle(norad=norad_hint)
+            if meta.get("ok"):
+                parsed_hint = _parse_tle_catalog(meta.get("tle_text") or "")
+                for e in parsed_hint:
+                    if e["norad"] not in seen_norads:
+                        entries.append(e)
+                        seen_norads.add(e["norad"])
+                if not fuente:
+                    fuente = meta.get("fuente", "celestrak")
+        except Exception:  # noqa: BLE001
+            pass
+
+    if not entries:
+        return {
+            "ok": False,
+            "fuente": fuente or "sin_catalogo",
+            "satelites_evaluados": 0,
+            "matches": [],
+            "best": None,
+            "motivo": "tle_no_disponible",
+        }
+
+    ts = LOADER.timescale()
+    station = wgs84.latlon(lat, lon, elevation_m=h_m)
+    t_center = ts.from_datetime(t_utc)
+    ephem = None
+    try:
+        from .astro import _ephemeris
+        ephem = _ephemeris()
+    except Exception:  # noqa: BLE001
+        ephem = None
+
+    matches: list[dict[str, Any]] = []
+    best: dict[str, Any] | None = None
+    prefilter_deg = max(12.0, sep_deg_max * 20.0)
+    dt_range = range(-int(dt_s_max), int(dt_s_max) + 1)
+
+    for e in entries:
+        try:
+            sat = EarthSatellite(e["line1"], e["line2"], e["name"], ts)
+            alt0, az0, dist0 = (sat - station).at(t_center).altaz()
+            el0 = float(alt0.degrees)
+            az0_d = float(az0.degrees)
+            sep0 = great_circle_sep_deg(az_deg, el_deg, az0_d, el0)
+        except Exception:  # noqa: BLE001
+            continue
+
+        cand_sep, cand_dt, cand_az, cand_el, cand_km = sep0, 0, az0_d, el0, float(dist0.km)
+        if el0 > -5.0 and sep0 <= prefilter_deg:
+            for k in dt_range:
+                if k == 0:
+                    continue
+                tk = ts.from_datetime(t_utc + timedelta(seconds=k))
+                altk, azk, distk = (sat - station).at(tk).altaz()
+                elk = float(altk.degrees)
+                azk_d = float(azk.degrees)
+                sepk = great_circle_sep_deg(az_deg, el_deg, azk_d, elk)
+                if sepk < cand_sep:
+                    cand_sep, cand_dt, cand_az, cand_el, cand_km = sepk, k, azk_d, elk, float(distk.km)
+
+        row = {
+            "norad": e["norad"],
+            "name": e["name"],
+            "sep_min_deg": round(cand_sep, 4),
+            "dt_s_at_min": cand_dt,
+            "sat_az_deg": round(cand_az, 3),
+            "sat_el_deg": round(cand_el, 3),
+            "range_km": round(cand_km, 2),
+        }
+        if best is None or cand_sep < best["sep_min_deg"]:
+            best = row
+        if cand_sep < sep_deg_max and cand_el > 0.0:
+            sunlit = None
+            if ephem is not None:
+                try:
+                    t_best = ts.from_datetime(t_utc + timedelta(seconds=cand_dt))
+                    sunlit = bool(sat.at(t_best).is_sunlit(ephem))
+                except Exception:  # noqa: BLE001
+                    sunlit = None
+            row_hit = {**row, "sat_sunlit": sunlit}
+            matches.append(row_hit)
+
+    matches.sort(key=lambda m: m["sep_min_deg"])
+    return {
+        "ok": True,
+        "fuente": fuente,
+        "satelites_evaluados": len(entries),
+        "matches": matches[:5],
+        "best": best,
+    }
