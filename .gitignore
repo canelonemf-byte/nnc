@@ -12,3 +12,6 @@ reports/
 # caché de runtime (cambia en cada ejecución)
 ojo_de_dios/data/cache/
 data/cache/
+
+# copias de seguridad locales (se conservan las 2 más recientes por archivo)
+*.bak_*
