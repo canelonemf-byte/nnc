@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Daily verification for Ojo de Dios. Usage:
-  cd ojo_de_dios && .venv/bin/python scripts/daily_verify.py
+  cd /workspace/ojo_de_dios && .venv/bin/python scripts/daily_verify.py
   .venv/bin/python scripts/daily_verify.py --help
 Writes data/runs/daily_<stamp>.json (never overwrites history) + data/daily_verif_latest.json,
 compares with data/state/daily_state.json and only flags NEW alerts (dedup by key).
@@ -170,6 +170,58 @@ def smoke(port: int) -> list[dict]:
                            check("insuf", j["resultado"] == "no_identificado_insuficiente")])
     call("POST", "/hypotheses/check", expect=422, json={"az_deg": 1, "el_deg": 1, "origen": "observacion_optica", "force_h1": True})
     call("POST", "/hypotheses/check", expect=422, json={"az_deg": 400, "el_deg": 1})
+
+    # Root-level POST /track/analyze (motor de sensibilidad multi-frame)
+    root_url = f"http://127.0.0.1:{port}"
+    def call_root(method, path, expect=200, checks=lambda j: [], **kw):
+        t0 = now()
+        try:
+            r = c.request(method, root_url + path, **kw)
+            j = r.json()
+            cs = checks(j) if r.status_code == expect else []
+            ok = r.status_code == expect and all(x["ok"] for x in cs)
+            out.append({"method": method, "path": path, "t_madrid": t0, "http_status": r.status_code,
+                        "expected": expect, "checks": cs, "ok": ok})
+            return j
+        except Exception as e:  # noqa: BLE001
+            out.append({"method": method, "path": path, "t_madrid": t0, "http_status": f"error:{type(e).__name__}",
+                        "expected": expect, "ok": False, "error": str(e)[:200]})
+            return {}
+
+    call_root(
+        "POST",
+        "/track/analyze",
+        json={
+            "id": "daily_smoke_track",
+            "origen": "simulacion",
+            "usar_catalogo_estaciones": False,
+            "points": [
+                {"t_utc": "2026-12-20T05:00:00Z", "az_deg": 120.0, "el_deg": 30.0, "sigma_az_deg": 0.05, "sigma_el_deg": 0.05},
+                {"t_utc": "2026-12-20T05:00:02Z", "az_deg": 121.0, "el_deg": 30.5, "sigma_az_deg": 0.05, "sigma_el_deg": 0.05},
+                {"t_utc": "2026-12-20T05:00:04Z", "az_deg": 122.0, "el_deg": 31.0, "sigma_az_deg": 0.05, "sigma_el_deg": 0.05},
+                {"t_utc": "2026-12-20T05:00:06Z", "az_deg": 123.0, "el_deg": 31.5, "sigma_az_deg": 0.05, "sigma_el_deg": 0.05},
+            ],
+        },
+        checks=lambda j: [
+            check("no_anomaly", j.get("anomaly_claim") is False),
+            check("e_cap_e2", j.get("evidencia") == "E2"),
+            check("sigma_no_calibrado", j.get("sigma_calibrado") is False),
+            check("omega_r_bloqueado", j.get("omega_r_calculado") is False),
+            check("desviacion_bool", isinstance(j.get("desviacion_medible"), bool)),
+        ],
+    )
+    call_root(
+        "POST",
+        "/track/analyze",
+        expect=422,
+        json={
+            "id": "daily_smoke_invalid",
+            "origen": "simulacion",
+            "points": [
+                {"t_utc": "2026-12-20T05:00:05Z", "az_deg": 120.0, "el_deg": 30.0, "sigma_az_deg": 0.0, "sigma_el_deg": 0.05},
+            ],
+        },
+    )
     return out
 
 
