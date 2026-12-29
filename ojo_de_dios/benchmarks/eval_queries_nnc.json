@@ -1,0 +1,112 @@
+{
+  "meta": {
+    "project": "NNC / Ojo de Dios",
+    "author": "Lázaro López Paz, innovador, El Prat de Llobregat, Barcelona, España (con asistencia de IA)",
+    "orcid": "0000-0001-8601-1963",
+    "license": "CC BY 4.0",
+    "references": [
+      "arXiv:2612.01130v2",
+      "arXiv:2612.36692v1"
+    ]
+  },
+  "queries": [
+    {
+      "query_id": "NNC-01",
+      "hop_type": "single",
+      "question": "¿Cuál es el estado actual de Ojo de Dios / NNC Consola v2 y qué hardware o radio LoRa sigue pendiente?",
+      "relevant_docs": [
+        "ojo_de_dios/README"
+      ]
+    },
+    {
+      "query_id": "NNC-02",
+      "hop_type": "single",
+      "question": "¿Qué umbrales de hipótesis H0-H7, H_kin y H_mat y qué escala E0-E6 resume la ficha LLP de Ojo de Dios?",
+      "relevant_docs": [
+        "ojo_de_dios/docs/LLP"
+      ]
+    },
+    {
+      "query_id": "NNC-03",
+      "hop_type": "single",
+      "question": "¿Qué endpoint público está desplegado en Vercel para NNC y qué devuelven /health y /api/live?",
+      "relevant_docs": [
+        "DESPLIEGUE"
+      ]
+    },
+    {
+      "query_id": "NNC-04",
+      "hop_type": "single",
+      "question": "¿Cómo se arranca el servidor WebSocket ws_vivo.py en NNC Build Beta para abrir la vista Ojo de Dios y radar?",
+      "relevant_docs": [
+        "NNC/build-beta/README_OJO"
+      ]
+    },
+    {
+      "query_id": "NNC-05",
+      "hop_type": "single",
+      "question": "¿Qué correcciones se aplicaron a WGS84, triangulación ENU y upload_nnc_project_to_github.py en la auditoría?",
+      "relevant_docs": [
+        "NNC/sistema-nnc-ags-core-corregido-1.0.0/AUDITORIA_CORRECCIONES"
+      ]
+    },
+    {
+      "query_id": "NNC-06",
+      "hop_type": "single",
+      "question": "¿Cuál es la regla de oro y qué estados permitidos define el protocolo de control NNC en Prat de Llobregat?",
+      "relevant_docs": [
+        "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/protocolo"
+      ]
+    },
+    {
+      "query_id": "NNC-07",
+      "hop_type": "single",
+      "question": "¿Qué fuentes atmosféricas (ADS-B, GIBS, USGS, SWPC, TLE) y qué observación sobre NOAA Kp registra project_memory?",
+      "relevant_docs": [
+        "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/project_memory"
+      ]
+    },
+    {
+      "query_id": "NNC-08",
+      "hop_type": "single",
+      "question": "¿Qué aclara RELEASE_NOTES_v19 sobre el histórico v19 frente a la distribución 1.0.0 con telemetría sintética?",
+      "relevant_docs": [
+        "NNC/sistema-nnc-ags-core-corregido-1.0.0/RELEASE_NOTES_v19"
+      ]
+    },
+    {
+      "query_id": "NNC-09",
+      "hop_type": "single",
+      "question": "¿Qué aviso HTML y correcciones para las webs NNC y posts de X se documentan en web_correcciones?",
+      "relevant_docs": [
+        "web_correcciones"
+      ]
+    },
+    {
+      "query_id": "NNC-10",
+      "hop_type": "single",
+      "question": "¿Qué explica la nota de apertura del 27-11-2026 sobre PDF duplicados en el repositorio nnc?",
+      "relevant_docs": [
+        "NOTA_APERTURA_PDF_20261127"
+      ]
+    },
+    {
+      "query_id": "NNC-11",
+      "hop_type": "multi",
+      "question": "¿Cómo se relacionan el protocolo de control NNC (no detector de FANI) y la ficha LLP de Ojo de Dios en cuanto a evidencia y exclusión?",
+      "relevant_docs": [
+        "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/protocolo",
+        "ojo_de_dios/docs/LLP"
+      ]
+    },
+    {
+      "query_id": "NNC-12",
+      "hop_type": "multi",
+      "question": "¿Qué diferencia hay entre el despliegue público de NNC en Vercel y el arranque local de ws_vivo.py en build-beta?",
+      "relevant_docs": [
+        "DESPLIEGUE",
+        "NNC/build-beta/README_OJO"
+      ]
+    }
+  ]
+}
