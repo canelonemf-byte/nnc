@@ -1,0 +1,1166 @@
+{
+  "repo": "nnc",
+  "corpus_doc_count": 13,
+  "duplicate_doc_count": 3,
+  "query_count": 12,
+  "config": {
+    "top_k": 3,
+    "max_excerpt_chars": 1200,
+    "max_new_tokens": 160,
+    "bm25_k1": 1.5,
+    "bm25_b": 0.75,
+    "ppr_alpha": 0.85,
+    "ppr_iters": 20,
+    "ppr_seed_k": 5,
+    "title_anchor_weight": 3.0,
+    "cooc_edge_weight": 1.0,
+    "deduplicate": true
+  },
+  "config_sha256": "afb1610de61c5804089438ae76ee78bf73ab049750b446bfebbbd12eaaa9c059",
+  "modes": [
+    {
+      "mode": "bm25",
+      "recall_at_1": 0.7917,
+      "recall_at_3": 1.0,
+      "recall_at_5": 1.0,
+      "mrr": 0.9167,
+      "structural_usability_rate": 1.0,
+      "citation_precision": 1.0,
+      "citation_grounded_response_rate": 1.0,
+      "output_budget_saturation_rate": 0.0,
+      "index_time_ms": 1.991,
+      "mean_query_latency_ms": 0.164,
+      "p95_query_latency_ms": 0.24,
+      "mean_prompt_tokens": 538.3,
+      "mean_generated_tokens": 143.2,
+      "mean_ttft_ms": 2.051,
+      "mean_e2e_latency_ms": 2.386,
+      "mean_tokens_per_s": 65475.8,
+      "peak_ram_mb": 0.196,
+      "per_query": [
+        {
+          "query_id": "NNC-01",
+          "hop_type": "single",
+          "recall_at_1": 0.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 0.5,
+          "retrieved_ids": [
+            "ojo_de_dios/docs/LLP",
+            "ojo_de_dios/README",
+            "README"
+          ],
+          "cited_ids": [
+            "README",
+            "ojo_de_dios/README",
+            "ojo_de_dios/docs/LLP"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 0.24,
+          "e2e_latency_ms": 2.416
+        },
+        {
+          "query_id": "NNC-02",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "ojo_de_dios/docs/LLP",
+            "ojo_de_dios/README",
+            "NNC/build-beta/README_OJO"
+          ],
+          "cited_ids": [
+            "NNC/build-beta/README_OJO",
+            "ojo_de_dios/README",
+            "ojo_de_dios/docs/LLP"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 0.168,
+          "e2e_latency_ms": 2.007
+        },
+        {
+          "query_id": "NNC-03",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "DESPLIEGUE",
+            "web_correcciones",
+            "README"
+          ],
+          "cited_ids": [
+            "DESPLIEGUE",
+            "README",
+            "web_correcciones"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 0.176,
+          "e2e_latency_ms": 2.318
+        },
+        {
+          "query_id": "NNC-04",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "NNC/build-beta/README_OJO",
+            "README",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/protocolo"
+          ],
+          "cited_ids": [
+            "NNC/build-beta/README_OJO",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/protocolo",
+            "README"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 0.199,
+          "e2e_latency_ms": 2.405
+        },
+        {
+          "query_id": "NNC-05",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/AUDITORIA_CORRECCIONES",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/README",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/CONTRIBUTING"
+          ],
+          "cited_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/AUDITORIA_CORRECCIONES",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/CONTRIBUTING",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/README"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 0.129,
+          "e2e_latency_ms": 2.329
+        },
+        {
+          "query_id": "NNC-06",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/protocolo",
+            "NNC/build-beta/README_OJO",
+            "NOTA_APERTURA_PDF_20261127"
+          ],
+          "cited_ids": [
+            "NNC/build-beta/README_OJO",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/protocolo",
+            "NOTA_APERTURA_PDF_20261127"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 0.179,
+          "e2e_latency_ms": 2.45
+        },
+        {
+          "query_id": "NNC-07",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/project_memory",
+            "DESPLIEGUE",
+            "web_correcciones"
+          ],
+          "cited_ids": [
+            "DESPLIEGUE",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/project_memory",
+            "web_correcciones"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 0.14,
+          "e2e_latency_ms": 2.354
+        },
+        {
+          "query_id": "NNC-08",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/RELEASE_NOTES_v19",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/README",
+            "ojo_de_dios/README"
+          ],
+          "cited_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/README",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/RELEASE_NOTES_v19",
+            "ojo_de_dios/README"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 0.098,
+          "e2e_latency_ms": 2.13
+        },
+        {
+          "query_id": "NNC-09",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "web_correcciones",
+            "NNC/build-beta/README_OJO",
+            "DESPLIEGUE"
+          ],
+          "cited_ids": [
+            "DESPLIEGUE",
+            "NNC/build-beta/README_OJO",
+            "web_correcciones"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 0.14,
+          "e2e_latency_ms": 2.421
+        },
+        {
+          "query_id": "NNC-10",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "NOTA_APERTURA_PDF_20261127",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/CONTRIBUTING",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/AUDITORIA_CORRECCIONES"
+          ],
+          "cited_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/AUDITORIA_CORRECCIONES",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/CONTRIBUTING",
+            "NOTA_APERTURA_PDF_20261127"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 0.141,
+          "e2e_latency_ms": 2.359
+        },
+        {
+          "query_id": "NNC-11",
+          "hop_type": "multi",
+          "recall_at_1": 0.5,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/protocolo",
+            "ojo_de_dios/docs/LLP",
+            "NNC/build-beta/README_OJO"
+          ],
+          "cited_ids": [
+            "NNC/build-beta/README_OJO",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/protocolo",
+            "ojo_de_dios/docs/LLP"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 0.178,
+          "e2e_latency_ms": 2.103
+        },
+        {
+          "query_id": "NNC-12",
+          "hop_type": "multi",
+          "recall_at_1": 0.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 0.5,
+          "retrieved_ids": [
+            "README",
+            "NNC/build-beta/README_OJO",
+            "DESPLIEGUE"
+          ],
+          "cited_ids": [
+            "DESPLIEGUE",
+            "NNC/build-beta/README_OJO",
+            "README"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 0.182,
+          "e2e_latency_ms": 3.345
+        }
+      ]
+    },
+    {
+      "mode": "ppr_graph",
+      "recall_at_1": 0.7917,
+      "recall_at_3": 0.9583,
+      "recall_at_5": 1.0,
+      "mrr": 0.9028,
+      "structural_usability_rate": 1.0,
+      "citation_precision": 1.0,
+      "citation_grounded_response_rate": 1.0,
+      "output_budget_saturation_rate": 0.0,
+      "index_time_ms": 3.503,
+      "mean_query_latency_ms": 7.137,
+      "p95_query_latency_ms": 10.27,
+      "mean_prompt_tokens": 537.4,
+      "mean_generated_tokens": 141.5,
+      "mean_ttft_ms": 2.152,
+      "mean_e2e_latency_ms": 9.474,
+      "mean_tokens_per_s": 61607.9,
+      "peak_ram_mb": 0.246,
+      "per_query": [
+        {
+          "query_id": "NNC-01",
+          "hop_type": "single",
+          "recall_at_1": 0.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 0.5,
+          "retrieved_ids": [
+            "ojo_de_dios/docs/LLP",
+            "ojo_de_dios/README",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/protocolo"
+          ],
+          "cited_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/protocolo",
+            "ojo_de_dios/README",
+            "ojo_de_dios/docs/LLP"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 6.268,
+          "e2e_latency_ms": 8.37
+        },
+        {
+          "query_id": "NNC-02",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "ojo_de_dios/docs/LLP",
+            "ojo_de_dios/README",
+            "NNC/build-beta/README_OJO"
+          ],
+          "cited_ids": [
+            "NNC/build-beta/README_OJO",
+            "ojo_de_dios/README",
+            "ojo_de_dios/docs/LLP"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 6.411,
+          "e2e_latency_ms": 8.283
+        },
+        {
+          "query_id": "NNC-03",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "DESPLIEGUE",
+            "web_correcciones",
+            "README"
+          ],
+          "cited_ids": [
+            "DESPLIEGUE",
+            "README",
+            "web_correcciones"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 6.104,
+          "e2e_latency_ms": 8.305
+        },
+        {
+          "query_id": "NNC-04",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "NNC/build-beta/README_OJO",
+            "ojo_de_dios/README",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/protocolo"
+          ],
+          "cited_ids": [
+            "NNC/build-beta/README_OJO",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/protocolo",
+            "ojo_de_dios/README"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 6.197,
+          "e2e_latency_ms": 8.493
+        },
+        {
+          "query_id": "NNC-05",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/AUDITORIA_CORRECCIONES",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/README",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/RELEASE_NOTES_v19"
+          ],
+          "cited_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/AUDITORIA_CORRECCIONES",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/README",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/RELEASE_NOTES_v19"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 6.088,
+          "e2e_latency_ms": 8.181
+        },
+        {
+          "query_id": "NNC-06",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/protocolo",
+            "NNC/build-beta/README_OJO",
+            "ojo_de_dios/README"
+          ],
+          "cited_ids": [
+            "NNC/build-beta/README_OJO",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/protocolo",
+            "ojo_de_dios/README"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 7.278,
+          "e2e_latency_ms": 9.58
+        },
+        {
+          "query_id": "NNC-07",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/project_memory",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/RELEASE_NOTES_v19",
+            "web_correcciones"
+          ],
+          "cited_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/RELEASE_NOTES_v19",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/project_memory",
+            "web_correcciones"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 10.27,
+          "e2e_latency_ms": 12.784
+        },
+        {
+          "query_id": "NNC-08",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/RELEASE_NOTES_v19",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/README",
+            "ojo_de_dios/README"
+          ],
+          "cited_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/README",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/RELEASE_NOTES_v19",
+            "ojo_de_dios/README"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 8.265,
+          "e2e_latency_ms": 10.317
+        },
+        {
+          "query_id": "NNC-09",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "web_correcciones",
+            "DESPLIEGUE",
+            "NNC/build-beta/README_OJO"
+          ],
+          "cited_ids": [
+            "DESPLIEGUE",
+            "NNC/build-beta/README_OJO",
+            "web_correcciones"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 7.402,
+          "e2e_latency_ms": 10.438
+        },
+        {
+          "query_id": "NNC-10",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "NOTA_APERTURA_PDF_20261127",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/RELEASE_NOTES_v19",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/CONTRIBUTING"
+          ],
+          "cited_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/CONTRIBUTING",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/RELEASE_NOTES_v19",
+            "NOTA_APERTURA_PDF_20261127"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 6.557,
+          "e2e_latency_ms": 9.215
+        },
+        {
+          "query_id": "NNC-11",
+          "hop_type": "multi",
+          "recall_at_1": 0.5,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/protocolo",
+            "ojo_de_dios/docs/LLP",
+            "ojo_de_dios/README"
+          ],
+          "cited_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/protocolo",
+            "ojo_de_dios/README",
+            "ojo_de_dios/docs/LLP"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 6.858,
+          "e2e_latency_ms": 9.418
+        },
+        {
+          "query_id": "NNC-12",
+          "hop_type": "multi",
+          "recall_at_1": 0.0,
+          "recall_at_3": 0.5,
+          "recall_at_5": 1.0,
+          "rr": 0.3333,
+          "retrieved_ids": [
+            "README",
+            "web_correcciones",
+            "DESPLIEGUE"
+          ],
+          "cited_ids": [
+            "DESPLIEGUE",
+            "README",
+            "web_correcciones"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 7.947,
+          "e2e_latency_ms": 10.308
+        }
+      ]
+    },
+    {
+      "mode": "ppr_title_anchors",
+      "recall_at_1": 0.7917,
+      "recall_at_3": 0.9583,
+      "recall_at_5": 1.0,
+      "mrr": 0.9028,
+      "structural_usability_rate": 1.0,
+      "citation_precision": 1.0,
+      "citation_grounded_response_rate": 1.0,
+      "output_budget_saturation_rate": 0.0,
+      "index_time_ms": 4.486,
+      "mean_query_latency_ms": 6.899,
+      "p95_query_latency_ms": 7.985,
+      "mean_prompt_tokens": 538.8,
+      "mean_generated_tokens": 141.8,
+      "mean_ttft_ms": 2.247,
+      "mean_e2e_latency_ms": 9.349,
+      "mean_tokens_per_s": 60502.7,
+      "peak_ram_mb": 0.223,
+      "per_query": [
+        {
+          "query_id": "NNC-01",
+          "hop_type": "single",
+          "recall_at_1": 0.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 0.5,
+          "retrieved_ids": [
+            "ojo_de_dios/docs/LLP",
+            "ojo_de_dios/README",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/protocolo"
+          ],
+          "cited_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/protocolo",
+            "ojo_de_dios/README",
+            "ojo_de_dios/docs/LLP"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 7.22,
+          "e2e_latency_ms": 9.126
+        },
+        {
+          "query_id": "NNC-02",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "ojo_de_dios/docs/LLP",
+            "ojo_de_dios/README",
+            "NNC/build-beta/README_OJO"
+          ],
+          "cited_ids": [
+            "NNC/build-beta/README_OJO",
+            "ojo_de_dios/README",
+            "ojo_de_dios/docs/LLP"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 7.985,
+          "e2e_latency_ms": 9.859
+        },
+        {
+          "query_id": "NNC-03",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "DESPLIEGUE",
+            "web_correcciones",
+            "README"
+          ],
+          "cited_ids": [
+            "DESPLIEGUE",
+            "README",
+            "web_correcciones"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 7.028,
+          "e2e_latency_ms": 10.134
+        },
+        {
+          "query_id": "NNC-04",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "NNC/build-beta/README_OJO",
+            "ojo_de_dios/README",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/protocolo"
+          ],
+          "cited_ids": [
+            "NNC/build-beta/README_OJO",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/protocolo",
+            "ojo_de_dios/README"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 6.704,
+          "e2e_latency_ms": 10.469
+        },
+        {
+          "query_id": "NNC-05",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/AUDITORIA_CORRECCIONES",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/README",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/RELEASE_NOTES_v19"
+          ],
+          "cited_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/AUDITORIA_CORRECCIONES",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/README",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/RELEASE_NOTES_v19"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 6.021,
+          "e2e_latency_ms": 8.075
+        },
+        {
+          "query_id": "NNC-06",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/protocolo",
+            "NNC/build-beta/README_OJO",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/RELEASE_NOTES_v19"
+          ],
+          "cited_ids": [
+            "NNC/build-beta/README_OJO",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/RELEASE_NOTES_v19",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/protocolo"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 6.076,
+          "e2e_latency_ms": 8.249
+        },
+        {
+          "query_id": "NNC-07",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/project_memory",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/RELEASE_NOTES_v19",
+            "web_correcciones"
+          ],
+          "cited_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/RELEASE_NOTES_v19",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/project_memory",
+            "web_correcciones"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 6.15,
+          "e2e_latency_ms": 8.295
+        },
+        {
+          "query_id": "NNC-08",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/RELEASE_NOTES_v19",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/README",
+            "ojo_de_dios/README"
+          ],
+          "cited_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/README",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/RELEASE_NOTES_v19",
+            "ojo_de_dios/README"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 5.899,
+          "e2e_latency_ms": 7.974
+        },
+        {
+          "query_id": "NNC-09",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "web_correcciones",
+            "DESPLIEGUE",
+            "NNC/build-beta/README_OJO"
+          ],
+          "cited_ids": [
+            "DESPLIEGUE",
+            "NNC/build-beta/README_OJO",
+            "web_correcciones"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 7.644,
+          "e2e_latency_ms": 10.313
+        },
+        {
+          "query_id": "NNC-10",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "NOTA_APERTURA_PDF_20261127",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/RELEASE_NOTES_v19",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/CONTRIBUTING"
+          ],
+          "cited_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/CONTRIBUTING",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/RELEASE_NOTES_v19",
+            "NOTA_APERTURA_PDF_20261127"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 7.434,
+          "e2e_latency_ms": 9.606
+        },
+        {
+          "query_id": "NNC-11",
+          "hop_type": "multi",
+          "recall_at_1": 0.5,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/protocolo",
+            "ojo_de_dios/docs/LLP",
+            "ojo_de_dios/README"
+          ],
+          "cited_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/protocolo",
+            "ojo_de_dios/README",
+            "ojo_de_dios/docs/LLP"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 7.806,
+          "e2e_latency_ms": 10.058
+        },
+        {
+          "query_id": "NNC-12",
+          "hop_type": "multi",
+          "recall_at_1": 0.0,
+          "recall_at_3": 0.5,
+          "recall_at_5": 1.0,
+          "rr": 0.3333,
+          "retrieved_ids": [
+            "README",
+            "web_correcciones",
+            "DESPLIEGUE"
+          ],
+          "cited_ids": [
+            "DESPLIEGUE",
+            "README",
+            "web_correcciones"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 6.822,
+          "e2e_latency_ms": 10.027
+        }
+      ]
+    },
+    {
+      "mode": "ppr_title_anchors_cooc",
+      "recall_at_1": 0.7917,
+      "recall_at_3": 0.9583,
+      "recall_at_5": 1.0,
+      "mrr": 0.9167,
+      "structural_usability_rate": 1.0,
+      "citation_precision": 1.0,
+      "citation_grounded_response_rate": 1.0,
+      "output_budget_saturation_rate": 0.0833,
+      "index_time_ms": 15.503,
+      "mean_query_latency_ms": 33.15,
+      "p95_query_latency_ms": 42.919,
+      "mean_prompt_tokens": 542.8,
+      "mean_generated_tokens": 143.2,
+      "mean_ttft_ms": 2.656,
+      "mean_e2e_latency_ms": 36.033,
+      "mean_tokens_per_s": 53274.8,
+      "peak_ram_mb": 0.485,
+      "per_query": [
+        {
+          "query_id": "NNC-01",
+          "hop_type": "single",
+          "recall_at_1": 0.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 0.5,
+          "retrieved_ids": [
+            "ojo_de_dios/docs/LLP",
+            "ojo_de_dios/README",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/protocolo"
+          ],
+          "cited_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/protocolo",
+            "ojo_de_dios/README",
+            "ojo_de_dios/docs/LLP"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 38.468,
+          "e2e_latency_ms": 43.875
+        },
+        {
+          "query_id": "NNC-02",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "ojo_de_dios/docs/LLP",
+            "ojo_de_dios/README",
+            "NNC/build-beta/README_OJO"
+          ],
+          "cited_ids": [
+            "NNC/build-beta/README_OJO",
+            "ojo_de_dios/README",
+            "ojo_de_dios/docs/LLP"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 35.056,
+          "e2e_latency_ms": 37.137
+        },
+        {
+          "query_id": "NNC-03",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "DESPLIEGUE",
+            "web_correcciones",
+            "README"
+          ],
+          "cited_ids": [
+            "DESPLIEGUE",
+            "README",
+            "web_correcciones"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 33.591,
+          "e2e_latency_ms": 35.962
+        },
+        {
+          "query_id": "NNC-04",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "NNC/build-beta/README_OJO",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/protocolo",
+            "ojo_de_dios/README"
+          ],
+          "cited_ids": [
+            "NNC/build-beta/README_OJO",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/protocolo",
+            "ojo_de_dios/README"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 31.601,
+          "e2e_latency_ms": 34.538
+        },
+        {
+          "query_id": "NNC-05",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/AUDITORIA_CORRECCIONES",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/README",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/RELEASE_NOTES_v19"
+          ],
+          "cited_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/AUDITORIA_CORRECCIONES",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/README",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/RELEASE_NOTES_v19"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 42.919,
+          "e2e_latency_ms": 46.255
+        },
+        {
+          "query_id": "NNC-06",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/protocolo",
+            "NNC/build-beta/README_OJO",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/README"
+          ],
+          "cited_ids": [
+            "NNC/build-beta/README_OJO",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/README",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/protocolo"
+          ],
+          "usable": true,
+          "saturated": true,
+          "query_latency_ms": 38.853,
+          "e2e_latency_ms": 42.982
+        },
+        {
+          "query_id": "NNC-07",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/project_memory",
+            "DESPLIEGUE",
+            "web_correcciones"
+          ],
+          "cited_ids": [
+            "DESPLIEGUE",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/project_memory",
+            "web_correcciones"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 41.938,
+          "e2e_latency_ms": 44.428
+        },
+        {
+          "query_id": "NNC-08",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/RELEASE_NOTES_v19",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/README",
+            "ojo_de_dios/README"
+          ],
+          "cited_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/README",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/RELEASE_NOTES_v19",
+            "ojo_de_dios/README"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 29.055,
+          "e2e_latency_ms": 31.702
+        },
+        {
+          "query_id": "NNC-09",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "web_correcciones",
+            "NNC/build-beta/README_OJO",
+            "DESPLIEGUE"
+          ],
+          "cited_ids": [
+            "DESPLIEGUE",
+            "NNC/build-beta/README_OJO",
+            "web_correcciones"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 30.187,
+          "e2e_latency_ms": 32.557
+        },
+        {
+          "query_id": "NNC-10",
+          "hop_type": "single",
+          "recall_at_1": 1.0,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "NOTA_APERTURA_PDF_20261127",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/CONTRIBUTING",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/AUDITORIA_CORRECCIONES"
+          ],
+          "cited_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/AUDITORIA_CORRECCIONES",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/CONTRIBUTING",
+            "NOTA_APERTURA_PDF_20261127"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 24.526,
+          "e2e_latency_ms": 26.858
+        },
+        {
+          "query_id": "NNC-11",
+          "hop_type": "multi",
+          "recall_at_1": 0.5,
+          "recall_at_3": 1.0,
+          "recall_at_5": 1.0,
+          "rr": 1.0,
+          "retrieved_ids": [
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/protocolo",
+            "ojo_de_dios/docs/LLP",
+            "NNC/build-beta/README_OJO"
+          ],
+          "cited_ids": [
+            "NNC/build-beta/README_OJO",
+            "NNC/sistema-nnc-ags-core-corregido-1.0.0/docs/protocolo",
+            "ojo_de_dios/docs/LLP"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 26.128,
+          "e2e_latency_ms": 28.36
+        },
+        {
+          "query_id": "NNC-12",
+          "hop_type": "multi",
+          "recall_at_1": 0.0,
+          "recall_at_3": 0.5,
+          "recall_at_5": 1.0,
+          "rr": 0.5,
+          "retrieved_ids": [
+            "README",
+            "NNC/build-beta/README_OJO",
+            "web_correcciones"
+          ],
+          "cited_ids": [
+            "NNC/build-beta/README_OJO",
+            "README",
+            "web_correcciones"
+          ],
+          "usable": true,
+          "saturated": false,
+          "query_latency_ms": 25.484,
+          "e2e_latency_ms": 27.736
+        }
+      ]
+    }
+  ]
+}
